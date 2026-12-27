@@ -28,8 +28,6 @@ install facts are in [docs/findings.md](../docs/findings.md); ideas not yet plan
 ```markdown
 # <Epic name>
 
-Updated: YYYY-MM-DD
-
 ## Goal
 Why this exists, for whom (kid, parent, agent).
 
