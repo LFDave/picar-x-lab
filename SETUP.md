@@ -135,6 +135,19 @@ cd ~/picar-x/example && sudo python3 3.keyboard_control.py
 
 Put the car on the floor before driving with the app, not on a table.
 
+## 7a. Steering website and modes
+
+Open **http://picarx.local:8080** (or the car's IP) on any phone, tablet or laptop on the home Wi-Fi.
+If `picarx.home` or `picarx.local` gives "address not found" in Chrome, use the IP or turn off Chrome's Secure DNS.
+
+- Joystick, STOP, top speed (motor power in %, 10 slow to 80 fast), camera head sliders, battery in the header.
+- Modes: Selbst fahren, Linie folgen, Hindernisse, Sprachsteuerung, Person folgen, Objekt folgen, Zufallsfahrt,
+  Singen, **Was ist das?** (names the objects it sees, boxes on the camera picture), **Schatzsuche** (game: the car
+  asks for an object, you bring it and hold it in front of the camera; 5 rounds, 60 s each, say "weiter" or
+  press "Überspringen" to skip).
+- Object recognition knows the 80 COCO object kinds (cup, bottle, book, phone, banana, apple, teddy bear, ...).
+  It needs light: in a dark room it sees little.
+
 ## 8. Your kid's workflow
 
 - **Quickest:** edit a mission on the laptop, then run it on the car with `tools/run.sh 7` (number or name).

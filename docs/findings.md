@@ -150,9 +150,19 @@ See also [how-it-works.md](how-it-works.md) for the architecture diagram.
 
 - Symptom: "Camera frontend has timed out!" in the `picarx-app` log, then the camera watchdog restarts the program
   (website shows "keine Verbindung" for about 30 s). Singing stopped after the first verse because of this.
-- Test: moving only the camera head (pan ±25°, tilt -5..10°, like the dance) for 17 s froze the camera.
-  Moving only the steering servo for 18 s did not. So it's not power: the camera ribbon cable loses contact
-  when the head turns (loose connector at the camera or the Pi, or the cable is too tight through the head).
+- Test 1: moving only the camera head (pan ±25°, tilt -5..10°, like the dance) for 17 s froze the camera.
+  Moving only the steering servo for 18 s did not.
+- Test 2, a few minutes later: head ±2° for 16 s, tilt only -5..10°, pan only ±25°: no freeze at all.
+- So it's intermittent and not clearly the cable (the parent checked it, it sits tight). Other suspects: low battery
+  at the time (about 7.1 V while charging), or interference from the head servos next to the camera cable.
 - Workaround in software: the singing dance keeps the head still, and the watchdog waits until a song ends.
-- Real fix: reseat the cable at both ends (contacts facing the right way, latch fully closed) and route it with
-  enough slack for the head to turn fully left/right and up/down.
+  If it comes back: note the battery voltage, and try moving the head by hand with the servos unpowered.
+
+## Object recognition (2026-12-27)
+
+- vilib's own `object_detect_switch` imports `tflite_runtime`, which has no wheel for Python 3.13 on Trixie.
+  `sudo pip3 install ai-edge-litert --break-system-packages` (Google's successor) works; `tools/vision.py` uses it directly.
+- `/opt/vilib/detect.tflite`: SSD MobileNet, input 300×300 uint8 RGB, outputs boxes/classes/scores/count (10 objects).
+  `/opt/vilib/efficientdet_lite0.tflite` has raw outputs without NMS (19206 anchors), so it's not used.
+- `coco_labels.txt` is "id name" with gaps in the ids; the class output is that id.
+- Works on the Pi 5 CPU at about 4 checks a second next to everything else. In a dark room it only found a chair at 50 %.

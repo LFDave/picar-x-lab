@@ -21,6 +21,9 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [tools/run.sh](tools/run.sh) | Run a mission on the car from the laptop without committing (`tools/run.sh 7`) | parent, kid |
 | [tools/app_control.py](tools/app_control.py) | Phone-app remote control (GPL-2.0, based on SunFounder's 12.app_control.py): slow obstacle mode with speech, smooth line mode with stops | runs as service |
 | [tools/picarx-app.service](tools/picarx-app.service), [tools/app_control_service.py](tools/app_control_service.py), [tools/install_app_service.sh](tools/install_app_service.sh) | Boot service for the app control (launcher works around `os.getlogin()` failing in services) | parent |
+| [tools/web_control.py](tools/web_control.py), [tools/web/index.html](tools/web/index.html) | Steering website on port 8080 (German): camera, joystick, mode picker, battery, object boxes; served from inside app_control | parent, kid |
+| [tools/modes.py](tools/modes.py) | Extra modes picked on the website: voice control, person/object following, random driving, singing, "Was ist das?", game "Schatzsuche"; German speech (Piper Thorsten) and Vosk listener | runs in the service |
+| [tools/vision.py](tools/vision.py) | Object recognition: SSD MobileNet (COCO, /opt/vilib/detect.tflite) on LiteRT (`ai-edge-litert`), German names | runs in the service |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
 | [missions/01_hello_car.py](missions/01_hello_car.py) | Drive forward and stop; change numbers | kid, lesson 1 |
 | [missions/02_wiggle.py](missions/02_wiggle.py) | Steering and camera pan/tilt | kid, lesson 2 |
