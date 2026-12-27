@@ -38,7 +38,7 @@ try:
         if px.get_cliff_status(floor):
             px.stop()
             print("Edge! Stopping.")
-            tts.say("stopping, edge found")
+            tts.say("stopped, edge found")
             break
 
         # Something in front of us? Wait until it's gone.
@@ -47,8 +47,9 @@ try:
             distance = px.ultrasonic.read(1)    # 1 quick try (get_distance() tries 10x, too slow)
             if 0 < distance < OBSTACLE_CM:
                 px.stop()
-                print("Obstacle! Waiting...")
-                while 0 < px.ultrasonic.read(1) < OBSTACLE_CM:
+                print(f"Obstacle at {distance:.0f} cm! Waiting...")
+                tts.say("stopped, obstacle found")
+                while 0 < px.ultrasonic.read(1) < OBSTACLE_CM and time.time() - start < MAX_SECONDS:
                     time.sleep(0.1)
                 print("Free again, go!")
                 last_seen_line = time.time()    # waiting doesn't count as losing the line

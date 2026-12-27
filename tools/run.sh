@@ -26,11 +26,24 @@ scp -q "$file" picarx:/tmp/mission.py
 
 # The phone-app service uses the motors and the camera too: pause it, and start it again afterwards
 # (also after Ctrl+C or an error).
+# On exit (also after Ctrl+C or a dropped connection): stop a mission that may still run on the car
+# (SIGINT, so its "finally: px.stop()" runs), then start the app service again if we paused it.
+paused=0
+cleaned=0
+cleanup() {
+  [ "$cleaned" = 1 ] && return; cleaned=1
+  ssh picarx 'sudo pkill -INT -f "^python3 -u /tmp/mission.py" && sleep 1; true'
+  if [ "$paused" = 1 ]; then echo ">>> resuming phone app control"; ssh picarx 'sudo systemctl start picarx-app'; fi
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT TERM HUP
 if ssh picarx 'systemctl is-active --quiet picarx-app'; then
   echo ">>> pausing phone app control"
   ssh picarx 'sudo systemctl stop picarx-app'
-  trap 'echo ">>> resuming phone app control"; ssh picarx "sudo systemctl start picarx-app"' EXIT
+  paused=1
 fi
 
 # -t gives a real terminal, so Ctrl+C reaches the program and its "finally: px.stop()" runs.
-ssh -t picarx 'sudo python3 -u /tmp/mission.py 2>&1 | grep --line-buffered -v -E "^(vilib|picamera)"'
+# run in the background and wait, so the traps above fire at once on a signal
+ssh -t picarx 'sudo python3 -u /tmp/mission.py 2>&1 | grep --line-buffered -v -E "^(vilib|picamera)"' &
+wait $!

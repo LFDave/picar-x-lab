@@ -3,8 +3,8 @@
 # Based on SunFounder's picar-x example 12.app_control.py (branch 2.1.x),
 # https://github.com/sunfounder/picar-x, licensed GPL-2.0. Modified for picar-x-lab:
 #   - line following (switch I) uses the smooth steering of missions/07_smooth_line.py,
-#     stops at a table edge (says "stopping, edge found") and waits while an obstacle is in front
-#   - obstacle mode (switch E) drives slowly, stops at an obstacle and says "obstacle found, stopping",
+#     stops at a table edge (says "stopped, edge found") and waits while an obstacle is in front
+#   - obstacle mode (switch E) drives slowly, stops at an obstacle and says "stopped, obstacle found",
 #     drives on once the way is clear; also stops at a table edge
 #   - distance is read with one quick try (get_distance() retries 10x and can block ~0.6 s)
 # Runs as the picarx-app service (tools/picarx-app.service); tools/run.sh pauses it during missions.
@@ -95,7 +95,7 @@ def edge_stop(grayscale):
         px.stop()
         if not at_edge:
             at_edge = True
-            say("stopping, edge found")
+            say("stopped, edge found")
         return True
     at_edge = False
     return False
@@ -115,7 +115,7 @@ def avoid_obstacles(distance, grayscale):
     if 0 < distance < OBSTACLE_STOP_CM:
         px.stop()
         obstacle_waiting = True
-        say("obstacle found, stopping")
+        say("stopped, obstacle found")
         return
     px.set_dir_servo_angle(0)
     px.forward(AVOID_OBSTACLES_SPEED)
@@ -149,13 +149,17 @@ def outHandle():
 
 def line_track(distance, grayscale):
     """Smooth line following (missions/07_smooth_line.py) with edge and obstacle stop."""
-    global line_angle, line_position, line_last_seen
+    global line_angle, line_position, line_last_seen, obstacle_waiting
     if edge_stop(grayscale):
         return
     if 0 < distance < LINE_OBSTACLE_CM:
         px.stop()
         line_last_seen = time.time()          # waiting doesn't count as losing the line
+        if not obstacle_waiting:
+            obstacle_waiting = True
+            say("stopped, obstacle found")
         return
+    obstacle_waiting = False
     dark = [min(1.0, max(0.0, (LINE_TABLE[i] - grayscale[i]) / (LINE_TABLE[i] - LINE_TAPE[i]))) for i in range(3)]
     total = sum(dark)
     if total > 0.3:
