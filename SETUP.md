@@ -1,0 +1,138 @@
+# PiCar-X setup guide (for the grown-up)
+
+Hardware: SunFounder PiCar-X v2.0 with a Raspberry Pi 5.
+Plan: Raspberry Pi OS + Python first, so we can test and calibrate everything safely.
+EzBlock (block coding) is optional later, on the same SD card (re-imaged).
+
+---
+
+## 0. Before you start
+
+- Charge the battery: plug the battery cable in, then a USB-C charger (5 V / 3 A) into the Robot HAT.
+  The red light goes off when it's full. If both battery LEDs are off, it needs charging.
+- During long sessions you can leave the USB-C cable in. It runs the Pi and charges at the same time.
+- Servos: **never turn a servo by hand while the power is on.**
+
+## 1. Flash Raspberry Pi OS onto the microSD card
+
+1. Open **Raspberry Pi Imager** and click **Choose device**, then **Raspberry Pi 5**.
+2. Under **Choose OS** pick **Raspberry Pi OS (64-bit)**. Do not use the 32-bit version.
+3. Under **Choose storage** pick the microSD card (64 GB "Storage Device"). Check it's the card, not your laptop disk!
+4. Under customisation (Imager 2.x asks for these as you go; in 1.x press Ctrl+Shift+X):
+   | Setting | Value |
+   |---|---|
+   | Hostname | `picarx` |
+   | Username / password | your choice (e.g. `pi`). Write it down. |
+   | Wi-Fi | your home SSID and password, country `CH` |
+   | Locale | Europe/Zurich, keyboard `ch` |
+   | SSH | **enabled**, password authentication |
+   | Raspberry Pi Connect | optional, skip |
+5. Write. It takes a few minutes and verifies at the end.
+
+## 2. First boot
+
+1. Put the card into the Pi on the car. Switch the Robot HAT power **ON**.
+2. Wait about 2 minutes, then from your computer:
+   ```bash
+   ping picarx.local
+   ssh pi@picarx.local
+   ```
+   (Replace `pi` with your username.)
+
+## 3. Install the PiCar-X software (on the Pi, over SSH)
+
+```bash
+git clone https://github.com/<your-account>/picar-x-lab.git
+cd picar-x-lab
+bash tools/install_on_pi.sh
+sudo reboot
+```
+
+This follows SunFounder's "Install All the Modules" page: robot-hat (branch 2.5.x), vilib, picar-x (branch 2.1.x),
+I2C enabled, and `i2samp.sh` for the speaker (answer `y` to its questions).
+Check the hat is seen: `i2cdetect -y 1`. You should see addresses in the table.
+
+## 4. About servo zeroing (read this before moving any servo)
+
+SunFounder's "servo zeroing" (`servo_zeroing.py`, the **Zero** button on newer HATs, or USR+RST in EzBlock) is meant to be done
+**during assembly, before the servo arm is screwed on**. A servo fitted at a random angle can jam against the frame and burn out.
+
+- If you zeroed each servo while assembling: you're fine, skip zeroing.
+- If you did **not**: do step 5 with a hand on the power switch. If a servo buzzes, strains or hits the frame,
+  switch off at once, unscrew that servo arm, run `sudo python3 ~/picar-x/example/servo_zeroing.py` with the servo in P11,
+  and re-fit the arm in the straight position.
+
+## 5. Calibrate (wheels up, car on a box)
+
+```bash
+cd ~/picar-x/example
+sudo python3 1.cali_servo_motor.py
+```
+
+| Key | Does |
+|---|---|
+| `R` | test all 3 servos |
+| `1` then `W`/`S` | straighten the front wheels |
+| `2` then `W`/`S` | level the camera pan |
+| `3` then `W`/`S` | level the camera tilt |
+| `E` | test forward drive |
+| `4` / `5` then `Q` | pick left/right motor, flip its direction if it spins backwards |
+| `Space`, then `y` | save; `Ctrl+C` to exit |
+
+Grayscale/cliff sensor (needs about 15 cm of black tape on the floor):
+
+```bash
+sudo python3 1.cali_grayscale.py
+```
+`Q` = line sweep over the tape, `E` = cliff reference with the car held in the air, `Space` = save.
+
+## 6. Health check (wheels still up)
+
+```bash
+cd ~/picar-x-lab
+sudo python3 tools/health_check.py
+```
+
+It steps through steering, pan, tilt, both motors, ultrasonic and grayscale, and prints a summary.
+Then put the car on the floor and try SunFounder's keyboard drive:
+
+```bash
+cd ~/picar-x/example && sudo python3 3.keyboard_control.py
+```
+`w/a/s/d` drive, `i/j/k/l` head, Ctrl+C twice to quit.
+
+### Troubleshooting
+
+| Problem | Try |
+|---|---|
+| `picarx.local` not found | wait longer; check Wi-Fi details in Imager; look for the Pi's IP in your router |
+| A servo doesn't move | check its cable: steering = P2, pan = P0, tilt = P1; brown wire to the edge marked `-` |
+| A servo buzzes or strains | power off now, see step 4 |
+| One wheel spins backwards | calibration, keys `4`/`5` then `Q` |
+| Car pulls to one side | calibration, key `1`, straighten the wheels |
+| Motors don't spin, servos work | battery low (charge it); check motor cables on the HAT |
+| Ultrasonic always -1 / -2 | check the 4-wire cable to D2/D3 |
+| No sound | run `sudo bash ~/robot-hat/i2samp.sh` again and reboot |
+
+## 7. Your kid's workflow
+
+- **Easiest:** VS Code on your computer with the *Remote - SSH* extension: connect to `pi@picarx.local`,
+  open `~/picar-x-lab`, edit a mission, run it in the terminal with `sudo python3 missions/01_hello_car.py`.
+- **Without a computer:** the Pi desktop (HDMI monitor + keyboard), Thonny editor. Note `sudo` is needed for the hardware.
+- Save work to GitHub from the Pi: `git add . && git commit -m "my square" && git push`.
+
+## 8. Later, optional: EzBlock (block coding)
+
+EzBlock needs its **own SD-card image** ("Raspberry Pi OS with EzBlock pre-installed"), so it replaces this setup.
+**Push the kid's work to GitHub first**, or use a second microSD card.
+
+- Pi 5: SunFounder's PiCar-X docs still say EzBlock doesn't support the Pi 5, but EzBlock's own release notes
+  (ezblock.cc/download/v31.html, Nov 2024) say "Compatible with Raspberry Pi 5" (Bookworm-based). It works but is newer, so expect rough edges.
+- Flash: download the image zip from ezblock.cc/download/v31.html, then in Imager pick **Use Custom** and choose the file.
+  SunFounder recommends **Imager v1.9.6** for this, because Imager 2.x can't set Wi-Fi on custom images. Or skip Wi-Fi in Imager and set it in the app.
+- App: **EzBlock Studio** for iOS/Android, or the web version at ezblock.cc/ezblock-studio.
+- Connect: power the car, wait for the boot sound, connect over Bluetooth (device `ezb-Raspberry`), enter Wi-Fi, pick the product, give it a name.
+- Calibrate in the app (Settings, then Calibrate) for the camera and the front wheels.
+- **Do not** use the USR+RST "servo zeroing" on an assembled car (see step 4).
+
+To go back to Python, re-flash Raspberry Pi OS and repeat steps 1 to 5.

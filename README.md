@@ -1,0 +1,37 @@
+# 🚗 PiCar-X Lab
+
+This is your robot car's code! Each file in `missions/` is a small program that makes the car do something.
+
+## How to run a mission
+
+1. Switch the car **ON** and wait for it to start (about a minute).
+2. Open the terminal connected to the car.
+3. Type this and press Enter:
+
+```bash
+cd ~/picar-x-lab
+sudo python3 missions/01_hello_car.py
+```
+
+To stop a program that keeps running, press **Ctrl + C**.
+
+## Missions
+
+| # | File | What you learn |
+|---|---|---|
+| 1 | `01_hello_car.py` | drive and stop, change numbers |
+| 2 | `02_wiggle.py` | steering and moving the head |
+| 3 | `03_square_dance.py` | loops and functions |
+| 4 | `04_parking_sensor.py` | sensors and `if` decisions |
+| 5 | `05_dont_fall.py` | the floor sensor (ask a grown-up first) |
+| ★ | `my_playground.py` | anything you want! |
+
+Each mission has a **TRY THIS** idea at the top. Change something, run it again, see what happens!
+
+## Robot rules
+
+1. Start slow: speed 30 or less until you know what your code does.
+2. Test on the floor, never on a table.
+3. Don't turn the wheels or the head with your hands while the car is on.
+4. When the battery lights go out, charge it.
+5. Save your work: `git add .`, `git commit -m "what I did"`, `git push`.
