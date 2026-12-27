@@ -25,6 +25,7 @@ To stop a program that keeps running, press **Ctrl + C**.
 | 4 | `04_parking_sensor.py` | sensors and `if` decisions |
 | 5 | `05_dont_fall.py` | the floor sensor (ask a grown-up first) |
 | 6 | `06_follow_the_line.py` | follow black tape with the floor sensors (ask a grown-up first) |
+| 7 | `07_smooth_line.py` | smooth line following with a bit of maths (proportional steering) |
 | ★ | `my_playground.py` | anything you want! |
 
 Each mission has a **TRY THIS** idea at the top. Change something, run it again, see what happens!

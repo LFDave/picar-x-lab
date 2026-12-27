@@ -48,7 +48,15 @@ They write `/opt/picar-x/picar-x.conf`, which is created on the first `Picarx()`
 - `missions/06_follow_the_line.py`, track with 2 curves on a table: run 1 (steer 0/±20) lost the line in the first curve;
   run 2 (±30 plus search toward the last-seen side) followed both curves; run 3 (gentle ±12 when the line is under two
   sensors) followed both curves, still weaving (camera frames every 0.5 s), and the cliff stop halted it at the table edge.
-- Smoother driving would need proportional steering from the raw values (idea for a mission 7).
+- `missions/07_smooth_line.py` (proportional steering from the raw values, with `DEBUG = True` logging every sample)
+  on the same track: run 4 (`SMOOTH = 0.5`, 30 % slowdown in curves) lost the tape for 0.64 s in curve 1 and 0.48 s in
+  curve 2, with 50 of 172 samples at full lock; run 5 (`SMOOTH = 0.3`, 50 % slowdown) lost it for 0.67 s in curve 1,
+  0.15 s in curve 2, 13 of 149 samples at full lock, and stopped right at the tape's end.
+- **Curve 1 is tighter than the car's turning circle**: even at full lock (-30°) the sensors leave the tape, and no
+  tuning changed that. Rough estimate: about 15 cm between the axles and 30° maximum steering give a smallest radius of
+  about 25-30 cm, so lay curves with a radius of 35-40 cm or more.
+- Recording runs: `rpicam-still -n -t 20000 --timelapse 500 --width 640 --height 480 -o /tmp/run/f%03d.jpg` in the
+  background while the mission runs; photos go to `runs/` on the laptop, which git ignores.
 
 ## Install notes (Raspberry Pi OS Trixie, 64-bit)
 

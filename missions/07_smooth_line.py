@@ -1,0 +1,83 @@
+# Mission 7: Smooth line following (a bit of maths!)
+# Mission 6 only knew "line yes / no" for each sensor, so the car wiggled.
+# Here we use the real sensor numbers to work out HOW FAR the line is off-centre,
+# and steer exactly that much. That's called "proportional steering".
+# Ask a grown-up to calibrate the floor sensor first (see SETUP.md).
+#
+# Safety: stops at a table edge, when it loses the line, or after 30 seconds.
+#
+# TRY THIS: change STEER. Too small = it misses curves. Too big = it wiggles again.
+
+import time
+from picarx import Picarx
+
+# Sensor numbers measured on our table and tape: [left, middle, right]
+TABLE = [1026, 792, 1442]   # light floor
+TAPE = [125, 147, 220]      # black tape
+
+SPEED = 12          # speed on straight parts
+STEER = 30          # how hard to steer when the line is fully at one side
+SMOOTH = 0.3        # 0 = jumpy steering, 0.9 = very calm (but slow to react)
+MAX_SECONDS = 30
+DEBUG = False       # True = print the numbers while driving
+
+
+def darkness(values):
+    """How dark each sensor sees: 0.0 = table, 1.0 = tape."""
+    result = []
+    for i in range(3):
+        d = (TABLE[i] - values[i]) / (TABLE[i] - TAPE[i])
+        result.append(min(1.0, max(0.0, d)))   # keep it between 0 and 1
+    return result
+
+
+px = Picarx()
+time.sleep(1)                    # let the car wake up
+px.set_cam_tilt_angle(-35)       # look down at the line
+
+start = time.time()
+last_seen_line = time.time()
+angle = 0.0
+position = 0.0
+
+try:
+    while time.time() - start < MAX_SECONDS:
+        values = px.get_grayscale_data()
+
+        # 1. No floor? STOP!
+        if px.get_cliff_status(values):
+            print("Edge! Stopping.")
+            break
+
+        left, middle, right = darkness(values)
+        total = left + middle + right
+
+        if total > 0.3:
+            # 2. Where is the line? -1 = far left, 0 = middle, +1 = far right
+            position = (right - left) / total
+            last_seen_line = time.time()
+        # else: line lost, keep the last position, so we keep turning towards it
+
+        # 3. Lost the line for more than 1 second? Stop.
+        if time.time() - last_seen_line > 1:
+            print("Lost the line. Stopping.")
+            break
+
+        # 4. Steer in proportion, but smoothly (mix old and new angle)
+        target = STEER * position
+        angle = SMOOTH * angle + (1 - SMOOTH) * target
+        px.set_dir_servo_angle(angle)
+
+        # 5. Slow down in curves (down to half speed)
+        px.forward(SPEED * (1 - 0.5 * abs(position)))
+
+        if DEBUG:
+            print(f"{time.time() - start:5.2f}s values={values} pos={position:+.2f} angle={angle:+.1f}")
+        time.sleep(0.02)
+except KeyboardInterrupt:
+    pass
+finally:
+    px.stop()
+    px.set_dir_servo_angle(0)
+    px.set_cam_tilt_angle(0)
+    print("Done.")

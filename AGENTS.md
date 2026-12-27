@@ -25,6 +25,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [missions/04_parking_sensor.py](missions/04_parking_sensor.py) | Ultrasonic sensor and `if` | kid, lesson 4 |
 | [missions/05_dont_fall.py](missions/05_dont_fall.py) | Grayscale / cliff sensor (needs calibration) | kid, lesson 5 |
 | [missions/06_follow_the_line.py](missions/06_follow_the_line.py) | Line following with gentle/full steering, cliff stop, lost-line stop, 30 s limit | kid, lesson 6 |
+| [missions/07_smooth_line.py](missions/07_smooth_line.py) | Proportional line following from raw sensor values, smoothing, slower in curves; `DEBUG = True` logs every sample | kid, lesson 7 |
 | [missions/my_playground.py](missions/my_playground.py) | Blank template with an API cheat sheet | kid |
 
 ## Running code
