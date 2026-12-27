@@ -15,6 +15,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [README.md](README.md) | How to run a mission, mission list, robot rules | kid |
 | [SETUP.md](SETUP.md) | Flash, install, calibrate, health check, troubleshooting, EzBlock later | parent |
 | [docs/how-it-works.md](docs/how-it-works.md) | Architecture diagram (car, Pi, SD card, laptop, Wi-Fi), remote control vs. programming, AI options | parent, kid, agents |
+| [BACKLOG.md](BACKLOG.md) | Planned improvements to the setup | parent, agents |
 | [docs/findings.md](docs/findings.md) | Verified facts: pin map, install quirks, zeroing risk, EzBlock Pi 5 status, sources | parent, agents |
 | [tools/install_on_pi.sh](tools/install_on_pi.sh) | One-shot install of robot-hat, vilib, picar-x, I2C, sound | run once on the Pi |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
