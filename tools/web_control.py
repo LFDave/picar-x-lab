@@ -1,0 +1,146 @@
+"""Steering website for the PiCar-X, served by tools/app_control.py on port 8080.
+
+Runs inside the app-control program, so the website, the phone app and the driving modes share one
+Picarx and never fight over the motors. Open http://picarx.local:8080 on any phone, tablet or laptop.
+
+Safety: drive commands expire after DRIVE_TIMEOUT seconds; the page resends them while you hold the
+joystick, so a closed tab or a dropped Wi-Fi connection stops the car.
+"""
+import json
+import os
+import ssl
+import threading
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PORT = 8080
+DRIVE_TIMEOUT = 0.5
+PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+CAMERA = "http://127.0.0.1:9000/mjpg"   # vilib's stream, passed through as /video (same origin, works over HTTPS)
+# HTTPS turns on when these exist (see SETUP.md); otherwise plain HTTP
+CERT_DIR = "/etc/picarx-web"
+CERT, KEY = os.path.join(CERT_DIR, "cert.pem"), os.path.join(CERT_DIR, "key.pem")
+
+_lock = threading.Lock()
+_state = {
+    "mode": "manual",        # manual | line | obstacle
+    "drive": (0, 0),         # (steer -100..100, speed -100..100)
+    "drive_ts": 0.0,
+    "head": None,            # (pan, tilt) waiting to be applied
+    "telemetry": {},
+}
+
+
+def get_mode():
+    with _lock:
+        return _state["mode"]
+
+
+def get_drive():
+    """Latest (steer, speed) from the page, or None if it is older than DRIVE_TIMEOUT."""
+    with _lock:
+        if time.time() - _state["drive_ts"] > DRIVE_TIMEOUT:
+            return None
+        return _state["drive"]
+
+
+def take_head():
+    """New (pan, tilt) from the page since the last call, else None."""
+    with _lock:
+        head, _state["head"] = _state["head"], None
+        return head
+
+
+def set_telemetry(**values):
+    with _lock:
+        _state["telemetry"] = values
+
+
+def _clamp(v, lo, hi):
+    return max(lo, min(hi, float(v)))
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):   # keep the service log quiet
+        pass
+
+    def _send(self, code, body, ctype="application/json"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html"):
+            with open(PAGE, "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
+        elif self.path == "/video":
+            self._video()
+        elif self.path == "/api/status":
+            with _lock:
+                self._send(200, {"mode": _state["mode"], **_state["telemetry"]})
+        else:
+            self._send(404, {"error": "not found"})
+
+    def _video(self):
+        try:
+            upstream = urllib.request.urlopen(CAMERA, timeout=5)
+        except OSError:
+            return self._send(503, {"error": "camera not ready"})
+        self.send_response(200)
+        self.send_header("Content-Type", upstream.headers.get("Content-Type", "multipart/x-mixed-replace"))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            while True:
+                chunk = upstream.read1(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass                                  # viewer closed the page
+        finally:
+            upstream.close()
+
+    def do_POST(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            body = json.loads(self.rfile.read(length) or b"{}")
+        except (ValueError, json.JSONDecodeError):
+            return self._send(400, {"error": "bad json"})
+        with _lock:
+            if self.path == "/api/drive":
+                _state["drive"] = (_clamp(body.get("steer", 0), -100, 100), _clamp(body.get("speed", 0), -100, 100))
+                _state["drive_ts"] = time.time()
+            elif self.path == "/api/head":
+                _state["head"] = (_clamp(body.get("pan", 0), -90, 90), _clamp(body.get("tilt", 0), -35, 65))
+            elif self.path == "/api/mode":
+                mode = body.get("mode")
+                if mode not in ("manual", "line", "obstacle"):
+                    return self._send(400, {"error": "mode must be manual, line or obstacle"})
+                _state["mode"] = mode
+            elif self.path == "/api/stop":
+                _state["mode"] = "manual"
+                _state["drive"] = (0, 0)
+                _state["drive_ts"] = time.time()
+            else:
+                return self._send(404, {"error": "not found"})
+            self._send(200, {"ok": True, "mode": _state["mode"]})
+
+
+def start():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), _Handler)
+    scheme = "http"
+    if os.path.exists(CERT) and os.path.exists(KEY):
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(CERT, KEY)
+        server.socket = ctx.wrap_socket(server.socket, server_side=True)
+        scheme = "https"
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"steering website on {scheme}://<car>:{PORT}")
+    return server

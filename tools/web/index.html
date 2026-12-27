@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PiCar-X remote</title>
+<meta name="claude:search" content="A remote control page for a small robot car. It shows the live camera picture, a distance scale and floor sensor levels, with a touch joystick, a stop button, mode switches for line following and obstacle mode, and camera head controls. Styled like a precision instrument in aluminium, black and orange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9eaec,#141517);--plate:light-dark(#f6f6f7,#1d1f22);--edge:light-dark(#cfd1d5,#2c2f34);
+  --ink:light-dark(#111214,#eceef1);--dim:light-dark(#5d6168,#9a9fa8);--well:light-dark(#dfe1e4,#0f1012);
+  --acc:#ff4f00;--stop:#e5242a;--on:light-dark(#111214,#eceef1);--onink:light-dark(#f6f6f7,#141517)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Geist,system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+main{max-width:1240px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px),(orientation:landscape) and (min-width:600px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;grid-column:1/-1}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:600;margin:0;letter-spacing:-.02em}
+#conn{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:8px}
+#conn i{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+#conn.ok i{background:#1fae5b}
+.plate{background:var(--plate);border:1px solid var(--edge);border-radius:14px;padding:14px;box-shadow:0 1px 0 #fff3 inset,0 6px 18px #0000000f}
+.view{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.view img{width:100%;height:100%;object-fit:cover;display:block}
+.chip{position:absolute;left:12px;top:12px;background:#000a;color:#fff;font-size:14px;font-weight:500;padding:6px 10px;border-radius:999px;backdrop-filter:blur(4px)}
+.chip.auto{background:var(--acc)}
+.nocam{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;font-size:15px}
+.read{display:flex;align-items:baseline;justify-content:space-between;margin-top:14px}
+.read span{color:var(--dim);font-size:14px}
+.read b{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.scale{position:relative;height:34px;margin-top:6px;border-top:2px solid var(--ink)}
+.scale .t{position:absolute;top:0;width:1px;height:10px;background:var(--ink)}
+.scale .t.m{height:16px}
+.scale .n{position:absolute;top:18px;font-size:13px;color:var(--dim);transform:translateX(-50%)}
+.scale .warn{position:absolute;top:-2px;left:0;height:2px;background:var(--acc)}
+#ptr{position:absolute;top:-9px;width:0;height:0;border:7px solid transparent;border-top:10px solid var(--acc);transform:translateX(-7px);transition:left .15s}
+.floor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.lvl{background:var(--well);border-radius:6px;height:10px;overflow:hidden}
+.lvl div{height:100%;background:var(--ink);transition:width .15s}
+.floor p{margin:4px 0 0;font-size:13px;color:var(--dim);display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:600;font-size:17px;min-height:52px;border-radius:10px;border:1px solid var(--edge);background:var(--plate);color:var(--ink);cursor:pointer;padding:0 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--on);color:var(--onink);border-color:var(--on)}
+#stop{width:100%;min-height:68px;font-size:22px;letter-spacing:.02em;background:var(--stop);border-color:var(--stop);color:#fff;box-shadow:0 4px 0 #9d1015}
+#stop:active{transform:translateY(3px);box-shadow:0 1px 0 #9d1015}
+.drive{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-top:16px}
+#pad{position:relative;width:min(56vw,220px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 40%,var(--plate),var(--well) 70%);border:1px solid var(--edge);touch-action:none;box-shadow:inset 0 2px 6px #0002}
+#pad::before,#pad::after{content:"";position:absolute;background:var(--edge)}
+#pad::before{left:50%;top:12%;bottom:12%;width:1px}#pad::after{top:50%;left:12%;right:12%;height:1px}
+#knob{position:absolute;width:36%;aspect-ratio:1;left:32%;top:32%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7a3d,var(--acc) 60%,#c43c00);box-shadow:0 6px 12px #0004,inset 0 1px 0 #fff6;z-index:1}
+.side{display:grid;gap:10px}
+.side label{font-size:14px;color:var(--dim);display:flex;justify-content:space-between}
+.side label b{color:var(--ink);font-variant-numeric:tabular-nums}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.head{display:grid;gap:8px;margin-top:16px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--ink);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--ink);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--acc);margin-top:-11px;border:3px solid var(--plate);box-shadow:0 1px 4px #0005}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--plate)}
+.hint{font-size:13px;color:var(--dim);margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PiCar-X</h1>
+    <div id="conn"><i></i><span>connecting</span></div>
+  </header>
+
+  <section class="plate">
+    <div class="view">
+      <div class="nocam">camera starting</div>
+      <img id="cam" alt="Live camera picture from the car">
+      <div class="chip" id="mode">drive yourself</div>
+    </div>
+    <div class="read"><span>Distance ahead</span><b id="dist">-</b></div>
+    <div class="scale" id="scale"><div id="ptr" style="left:100%"></div></div>
+    <div class="floor" id="floor"></div>
+  </section>
+
+  <section class="plate">
+    <button id="stop">STOP</button>
+    <div class="drive">
+      <div id="pad" aria-label="Drive joystick"><div id="knob"></div></div>
+      <div class="side">
+        <label for="max">Top speed <b id="maxv">40</b></label>
+        <input id="max" type="range" min="10" max="80" value="40">
+        <label>Driving <b id="now">stopped</b></label>
+      </div>
+    </div>
+    <div class="modes">
+      <button id="m-line">Follow line</button>
+      <button id="m-obstacle">Obstacle mode</button>
+    </div>
+    <div class="head">
+      <label class="side" for="pan"><span>Camera left / right</span></label>
+      <input id="pan" type="range" min="-90" max="90" value="0">
+      <label class="side" for="tilt"><span>Camera down / up</span></label>
+      <input id="tilt" type="range" min="-35" max="65" value="0">
+    </div>
+    <p class="hint">Drag the orange knob to drive. On a keyboard: W A S D, space to stop.</p>
+  </section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})}).catch(() => {});
+
+// camera: same host, served through this website (/video)
+const cam = $("cam");
+cam.onload = () => document.querySelector(".nocam").remove();
+cam.src = "/video";
+
+// distance scale 0..100 cm, stop zone marked
+const scale = $("scale");
+scale.innerHTML += [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(v =>
+  `<div class="t${v % 50 ? "" : " m"}" style="left:${v}%"></div>` + (v % 25 === 0 ? `<div class="n" style="left:${v}%">${v}</div>` : "")
+).join("") + `<div class="warn" style="width:25%"></div>`;
+
+const floorNames = ["Left", "Middle", "Right"];
+$("floor").innerHTML = floorNames.map((n, i) => `<div><div class="lvl"><div id="f${i}" style="width:0"></div></div><p><span>${n}</span><span id="v${i}">-</span></p></div>`).join("");
+
+// joystick (resent every 100 ms while held; the car stops if updates stop for 0.5 s)
+const pad = $("pad"), knob = $("knob");
+let steer = 0, speed = 0, holding = false;
+const setKnob = (x, y) => { knob.style.transform = `translate(${x * 90}%, ${-y * 90}%)`; };
+function fromPointer(e) {
+  const r = pad.getBoundingClientRect(), rad = r.width / 2 * 0.64;
+  let x = (e.clientX - r.left - r.width / 2) / rad, y = -(e.clientY - r.top - r.height / 2) / rad;
+  const len = Math.hypot(x, y); if (len > 1) { x /= len; y /= len; }
+  setKnob(x, y); steer = Math.round(x * 100); speed = Math.round(y * +$("max").value);
+}
+pad.addEventListener("pointerdown", e => { holding = true; pad.setPointerCapture(e.pointerId); fromPointer(e); });
+pad.addEventListener("pointermove", e => { if (holding) fromPointer(e); });
+const release = () => { holding = false; steer = 0; speed = 0; setKnob(0, 0); post("/api/drive", {steer: 0, speed: 0}); };
+pad.addEventListener("pointerup", release);
+pad.addEventListener("pointercancel", release);
+
+const keys = new Set();
+function keyDrive() {
+  const y = (keys.has("w") ? 1 : 0) - (keys.has("s") ? 1 : 0), x = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0);
+  holding = x !== 0 || y !== 0; steer = x * 100; speed = y * +$("max").value; setKnob(x * .8, y * .8);
+  if (!holding) post("/api/drive", {steer: 0, speed: 0});
+}
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); stop(); return; }
+  if ("wasd".includes(e.key.toLowerCase())) { keys.add(e.key.toLowerCase()); keyDrive(); }
+});
+addEventListener("keyup", e => { keys.delete(e.key.toLowerCase()); keyDrive(); });
+setInterval(() => {
+  if (holding) post("/api/drive", {steer, speed});
+  $("now").textContent = holding && speed ? `${speed > 0 ? "forward" : "backward"} ${Math.abs(speed)}` : "stopped";
+}, 100);
+$("max").oninput = () => $("maxv").textContent = $("max").value;
+
+function stop() { holding = false; keys.clear(); setKnob(0, 0); post("/api/stop"); }
+$("stop").onclick = stop;
+let mode = "manual";
+$("m-line").onclick = () => post("/api/mode", {mode: mode === "line" ? "manual" : "line"});
+$("m-obstacle").onclick = () => post("/api/mode", {mode: mode === "obstacle" ? "manual" : "obstacle"});
+
+let headTimer;
+const sendHead = () => { clearTimeout(headTimer); headTimer = setTimeout(() => post("/api/head", {pan: +$("pan").value, tilt: +$("tilt").value}), 50); };
+$("pan").oninput = sendHead; $("tilt").oninput = sendHead;
+
+const modeText = {manual: "drive yourself", line: "following the line", obstacle: "obstacle mode"};
+async function poll() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    mode = s.mode;
+    $("mode").textContent = modeText[s.mode] || s.mode;
+    $("mode").classList.toggle("auto", s.mode !== "manual");
+    $("m-line").classList.toggle("on", s.mode === "line");
+    $("m-obstacle").classList.toggle("on", s.mode === "obstacle");
+    const d = Number(s.distance);
+    $("dist").textContent = d > 0 ? `${d.toFixed(0)} cm` : "clear";
+    $("ptr").style.left = (d > 0 ? Math.min(d, 100) : 100) + "%";
+    (s.grayscale || []).forEach((v, i) => {
+      $("v" + i).textContent = String(Number(v));
+      $("f" + i).style.width = Math.min(100, Number(v) / 15) + "%";
+    });
+    $("conn").className = "ok"; $("conn").lastElementChild.textContent = "connected";
+  } catch { $("conn").className = ""; $("conn").lastElementChild.textContent = "no connection"; }
+}
+setInterval(poll, 400); poll();
+}
+</script>
+</body>
+</html>

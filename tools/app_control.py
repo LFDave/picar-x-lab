@@ -7,6 +7,7 @@
 #   - obstacle mode (switch E) drives slowly, stops at an obstacle and says "stopped, obstacle found",
 #     drives on once the way is clear; also stops at a table edge
 #   - distance is read with one quick try (get_distance() retries 10x and can block ~0.6 s)
+#   - steering website on port 8080 (tools/web_control.py), sharing this one Picarx with the app
 # Runs as the picarx-app service (tools/picarx-app.service); tools/run.sh pauses it during missions.
 
 from sunfounder_controller import SunFounderController
@@ -33,6 +34,12 @@ sc = SunFounderController()
 sc.set_name('Picarx-001')
 sc.set_type('Picarx')
 sc.start()
+
+# steering website (same program, so it never fights the app over the motors)
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import web_control as web
+web.start()
 
 # init picarx
 px = Picarx()
@@ -185,6 +192,8 @@ def main():
     last_cmd = None
     prev_j = None
     ack_ts = 0
+    web_driving = False
+    last_q = None
     while True:
         # --- send data ---
         sc.set("A", speed)
@@ -253,8 +262,10 @@ def main():
             last_cmd = None
 
         # line_track and avoid_obstacles
-        line_track_switch = sc.get('I')
-        avoid_obstacles_switch = sc.get('E')
+        web_mode = web.get_mode()
+        line_track_switch = sc.get('I') == True or web_mode == "line"
+        avoid_obstacles_switch = sc.get('E') == True or web_mode == "obstacle"
+        web.set_telemetry(distance=distance, grayscale=grayscale_data, speed=speed)
         if line_track_switch == True:
             speed = LINE_TRACK_SPEED
             line_track(distance, grayscale_data)
@@ -263,7 +274,24 @@ def main():
             avoid_obstacles(distance, grayscale_data)
     
         # joystick moving (voice command in progress -> joystick waits)
-        if speak is None and line_track_switch != True and avoid_obstacles_switch != True:
+        web_drive = web.get_drive()
+        if speak is None and line_track_switch != True and avoid_obstacles_switch != True and web_drive is not None:
+            steer, speed = web_drive
+            px.set_dir_servo_angle(utils.mapping(steer, -100, 100, -30, 30))
+            if speed > 0 and edge_stop(grayscale_data):
+                speed = 0                              # don't drive off the table
+            elif speed > 0:
+                px.forward(speed)
+            elif speed < 0:
+                speed = -speed
+                px.backward(speed)
+            else:
+                px.stop()
+            web_driving = True
+        elif speak is None and line_track_switch != True and avoid_obstacles_switch != True and web_driving:
+            px.stop()                                  # page stopped sending: stop the car
+            web_driving = False
+        elif speak is None and line_track_switch != True and avoid_obstacles_switch != True:
             Joystick_K_Val = sc.get('K')
             if Joystick_K_Val != None and isinstance(Joystick_K_Val, list) and len(Joystick_K_Val) == 2:
                 dir_angle = utils.mapping(Joystick_K_Val[0], -100, 100, -30, 30)
@@ -278,8 +306,13 @@ def main():
                     px.stop()
 
         # camera servos control
+        web_head = web.take_head()
+        if web_head is not None:
+            px.set_cam_pan_angle(web_head[0])
+            px.set_cam_tilt_angle(web_head[1])
         Joystick_Q_Val = sc.get('Q')
-        if Joystick_Q_Val != None and isinstance(Joystick_Q_Val, list) and len(Joystick_Q_Val) == 2:
+        if Joystick_Q_Val != last_q and isinstance(Joystick_Q_Val, list) and len(Joystick_Q_Val) == 2:
+            last_q = Joystick_Q_Val
             pan = min(90, max(-90, Joystick_Q_Val[0]))
             tilt = min(65, max(-35, Joystick_Q_Val[1]))
             px.set_cam_pan_angle(pan)
