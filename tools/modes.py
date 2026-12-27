@@ -1,7 +1,8 @@
 """Extra driving modes for the PiCar-X, run by tools/app_control.py (one step per main-loop pass).
 
 Modes: voice control, random driving, singing, person following, object following,
-"Was ist das?" (names the objects it sees) and the game "Schatzsuche" (bring me a ...).
+"Was ist das?" (names the objects it sees), the game "Schatzsuche" (bring me a ...) and
+"Eigene KI" (recognises classes you teach it on the website, see tools/learn.py).
 Everything the car says is German (Piper voice "de_DE-thorsten-medium").
 Safety in every driving mode: stop at a table edge and for obstacles, and say "Gestoppt, <Grund>".
 """
@@ -16,6 +17,7 @@ import tempfile
 import threading
 import time
 
+import learn
 import vision
 
 VOICE = "de_DE-thorsten-medium"
@@ -188,6 +190,11 @@ def start(mode):
             "Sag weiter, wenn du ihn nicht findest.")
         _state.update(round=0, points=0, target=None, history=[], wrong_said=set(), next_at=time.time() + 9)
         _set_status("Schatzsuche startet")
+    elif mode == "ki":
+        learn.enable()
+        say("Eigene KI. Bring mir etwas bei: gib einer Klasse einen Namen und mach Fotos.")
+        _state.update(history=[], said_at={})
+        _set_status("schaue")
     elif mode == "object":
         listening.set()
         say("Objekt folgen. Halte das Objekt nah vor die Kamera.")
@@ -206,6 +213,8 @@ def stop():
         Vilib.color_detect("close")
     if _mode in ("identify", "treasure"):
         vision.enable(False)
+    if _mode == "ki":
+        learn.enable(False)
     if _mode == "sing":
         _state["stop_song"] = True
         subprocess.run(["pkill", "-f", "picarx-song"], check=False)
@@ -220,7 +229,7 @@ def stop():
 def step(distance, grayscale):
     """One pass of the active mode; called many times per second by the main loop."""
     {"voice": _voice, "random": _random, "person": _person, "object": _object,
-     "identify": _identify, "treasure": _treasure}.get(_mode, lambda *a: None)(distance, grayscale)
+     "identify": _identify, "treasure": _treasure, "ki": _ki}.get(_mode, lambda *a: None)(distance, grayscale)
 
 
 # --- voice control
@@ -551,6 +560,34 @@ def _treasure(distance, grayscale):
         say(f"Hmm, das ist {vision.GERMAN[wrong[0]][0]}. Ich suche {target_de[0]}.")
 
 
+# --- own AI: recognise the classes taught on the website
+KI_SAYS = {"bellen": "Wuff! Wuff!", "miauen": "Miau! Miau!"}
+
+
+def _ki(distance, grayscale):
+    now = time.time()
+    if now - _state.get("checked", 0) < 0.3:
+        return
+    _state["checked"] = now
+    r = learn.result()
+    if not learn.ready():
+        _set_status("lade das Bildmodell")
+        return
+    if not r["scores"]:
+        _set_status("noch nichts gelernt: Klasse anlegen und Fotos machen")
+        return
+    best = max(r["scores"], key=r["scores"].get)
+    pct = round(r["scores"][best] * 100)
+    _set_status(f"erkenne: {r['label']} {pct} %" if r["label"] else f"unbekannt (am ähnlichsten: {best} {pct} %)")
+    steady = _steady(_state["history"], {r["label"]} if r["label"] else set())
+    for label in steady:
+        if now - _state["said_at"].get(label, 0) > 8 and not speaking.is_set() and _speech.empty():
+            _state["said_at"][label] = now
+            how = learn.reaction(label)
+            if how != "nichts":
+                say(KI_SAYS.get(how, f"Das ist {label}!"))
+
+
 def camera_can_wait():
     """True while a song is playing: singing doesn't need the camera, so a camera restart can wait."""
     t = _state.get("thread") if _mode == "sing" else None
@@ -562,6 +599,7 @@ def init(picarx, vilib):
     global px, Vilib
     px, Vilib = picarx, vilib
     vision.init(lambda: Vilib.img)
+    learn.init(lambda: Vilib.img)
     threading.Thread(target=_speaker, daemon=True).start()
     threading.Thread(target=_listener, daemon=True).start()
     threading.Thread(target=_robot_song_wav, daemon=True).start()   # build the song now, not when asked

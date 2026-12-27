@@ -26,8 +26,8 @@ CERT, KEY = os.path.join(CERT_DIR, "cert.pem"), os.path.join(CERT_DIR, "key.pem"
 BATTERY_FULL, BATTERY_EMPTY = 8.4, 6.4
 BATTERY_LOW, BATTERY_CRITICAL = 7.0, 6.6
 
-MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing", "identify", "treasure")
-EXTRA_MODES = ("voice", "person", "object", "random", "sing", "identify", "treasure")   # run by tools/modes.py
+MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing", "identify", "treasure", "ki")
+EXTRA_MODES = ("voice", "person", "object", "random", "sing", "identify", "treasure", "ki")   # run by tools/modes.py
 
 _lock = threading.Lock()
 _state = {
@@ -130,6 +130,9 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, f.read(), "text/html; charset=utf-8")
         elif self.path == "/video":
             self._video()
+        elif self.path == "/api/ki":
+            import learn
+            self._send(200, learn.info())
         elif self.path == "/api/status":
             with _lock:
                 self._send(200, {"mode": _state["mode"], "battery": _state["battery"], **_state["telemetry"]})
@@ -162,6 +165,8 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
         except (ValueError, json.JSONDecodeError):
             return self._send(400, {"error": "bad json"})
+        if self.path.startswith("/api/ki/"):
+            return self._ki(self.path[len("/api/ki/"):], body)
         with _lock:
             if self.path == "/api/drive":
                 _state["drive"] = (_clamp(body.get("steer", 0), -100, 100), _clamp(body.get("speed", 0), -100, 100))
@@ -182,6 +187,30 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 return self._send(404, {"error": "not found"})
             self._send(200, {"ok": True, "mode": _state["mode"]})
+
+
+    def _ki(self, action, body):
+        """Own AI ("Eigene KI"): classes, photos, threshold. See tools/learn.py."""
+        import learn
+        name = str(body.get("name", ""))
+        try:
+            if action == "class":
+                name = learn.add_class(name, body.get("reaction", "name"))
+            elif action == "reaction":
+                learn.set_reaction(name, body.get("reaction"))
+            elif action == "capture":
+                learn.capture(name)
+            elif action == "undo":
+                learn.undo(name)
+            elif action == "delete":
+                learn.delete_class(name)
+            elif action == "threshold":
+                learn.set_threshold(body.get("value", 0.65))
+            else:
+                return self._send(404, {"error": "not found"})
+        except (ValueError, RuntimeError) as e:
+            return self._send(400, {"error": str(e)})
+        self._send(200, learn.info())
 
 
 def start():

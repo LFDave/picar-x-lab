@@ -80,6 +80,23 @@ input[type=range]::-moz-range-track{height:4px;background:var(--ink);border-radi
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--acc);margin-top:-11px;border:3px solid var(--plate);box-shadow:0 1px 4px #0005}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--plate)}
 .hint{font-size:13px;color:var(--dim);margin:12px 0 0}
+/* own AI panel */
+#ki h2{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+#ki .lead{margin:4px 0 12px;font-size:14px;color:var(--dim)}
+#kiLabel{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000b;color:#fff;font-size:20px;font-weight:600;padding:8px 16px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#kiLabel.hit{background:var(--acc)}
+.kc{border-top:1px solid var(--edge);padding:12px 0;display:grid;gap:8px}
+.kc .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.kc b{font-size:17px}.kc small{color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+.kc .lvl div{background:var(--dim)}.kc.hit .lvl div{background:var(--acc)}
+.kc .row{display:flex;gap:8px;align-items:center}
+.kc .rec{flex:1;background:var(--acc);border-color:var(--acc);color:#fff;touch-action:none}
+.kc .rec.busy{background:#c43c00}
+.kc .small{min-height:44px;font-size:15px;padding:0 12px}
+.kc select,#kiNew input{font:inherit;font-size:15px;min-height:44px;border-radius:10px;border:1px solid var(--edge);background:var(--plate);color:var(--ink);padding:0 10px}
+#kiNew{display:flex;gap:8px;border-top:1px solid var(--edge);padding-top:12px}
+#kiNew input{flex:1;font-size:16px}
+#kiErr{color:var(--stop);font-size:14px;margin:6px 0 0;min-height:1.2em}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -99,12 +116,24 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <div class="nocam">Kamera startet</div>
       <img id="cam" alt="Live-Kamerabild vom Auto">
       <div id="boxes"></div>
+      <div id="kiLabel" hidden></div>
       <div class="chip" id="mode">Selbst fahren</div>
     </div>
     <div class="read"><span>Abstand vorne</span><b id="dist">-</b></div>
     <p class="status" id="status">bereit</p>
     <div class="scale" id="scale"><div id="ptr" style="left:100%"></div></div>
     <div class="floor" id="floor"></div>
+  </section>
+
+  <section class="plate" id="ki" hidden>
+    <h2>Eigene KI</h2>
+    <p class="lead">Gib einer Klasse einen Namen, halte die Sache vor die Kamera und halte „Fotos aufnehmen“ gedrückt. Ab etwa 20 Fotos aus verschiedenen Richtungen klappt es gut.</p>
+    <label class="side" for="kiThr"><span>Wie ähnlich muss es sein?</span><b id="kiThrV">65 %</b></label>
+    <input id="kiThr" type="range" min="40" max="90" value="65">
+    <div class="ends"><span>locker</span><span>streng</span></div>
+    <div id="kiList"></div>
+    <form id="kiNew"><input id="kiName" maxlength="30" placeholder="Neue Klasse, z. B. Bello" aria-label="Name der neuen Klasse"><button class="small">Anlegen</button></form>
+    <p id="kiErr" role="alert"></p>
   </section>
 
   <section class="plate">
@@ -190,7 +219,7 @@ let mode = "manual";
 const MODES = [
   ["manual", "Selbst fahren"], ["line", "Linie folgen"], ["obstacle", "Hindernisse"], ["voice", "Sprachsteuerung"],
   ["person", "Person folgen"], ["object", "Objekt folgen"], ["random", "Zufallsfahrt"], ["sing", "Singen"],
-  ["identify", "Was ist das?"], ["treasure", "Schatzsuche"],
+  ["identify", "Was ist das?"], ["treasure", "Schatzsuche"], ["ki", "Eigene KI"],
 ];
 $("modes").innerHTML = MODES.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join("");
 $("modes").onclick = e => { const m = e.target.dataset.m; if (m) post("/api/mode", {mode: m}); };
@@ -210,6 +239,7 @@ async function poll() {
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === s.mode));
     $("status").textContent = s.mode === "manual" ? "" : (s.status || "");
     $("yes").hidden = s.mode !== "object" && s.mode !== "treasure";
+    $("ki").hidden = $("kiLabel").hidden = s.mode !== "ki";
     $("yes").textContent = s.mode === "treasure" ? "Überspringen" : "Ja, das ist es";
     $("boxes").innerHTML = (s.objects || []).map(o => {
       const [x0, y0, x1, y1] = o.box.map(v => (v * 100).toFixed(1));
@@ -235,6 +265,78 @@ async function poll() {
   } catch { $("conn").className = ""; $("conn").lastElementChild.textContent = "keine Verbindung"; }
 }
 setInterval(poll, 400); poll();
+
+// ---- own AI ("Eigene KI"): classes, photos, live similarity (tools/learn.py)
+const REACT = [["name", "Namen sagen"], ["bellen", "bellen"], ["miauen", "miauen"], ["nichts", "nichts tun"]];
+let kiNames = "", kiRec = null;
+const kiPost = async (action, body) => {
+  try {
+    const r = await fetch("/api/ki/" + action, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const d = await r.json();
+    $("kiErr").textContent = r.ok ? "" : (d.error || "Fehler");
+    if (r.ok) renderKi(d);
+  } catch { $("kiErr").textContent = "keine Verbindung"; }
+};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+function renderKi(d) {
+  const names = d.classes.map(c => c.name).join("|");
+  if (names !== kiNames) {                       // rebuild only when classes change (keeps a held button working)
+    kiNames = names;
+    $("kiList").innerHTML = d.classes.map(c => `
+      <div class="kc" data-n="${esc(c.name)}">
+        <div class="top"><b>${esc(c.name)}</b><small class="cnt"></small></div>
+        <div class="lvl"><div style="width:0"></div></div>
+        <div class="row">
+          <button class="rec">Fotos aufnehmen</button>
+          <button class="small undo" title="Letztes Foto löschen" aria-label="Letztes Foto von ${esc(c.name)} löschen">↶</button>
+        </div>
+        <div class="row">
+          <select aria-label="Was das Auto bei ${esc(c.name)} macht">${REACT.map(([k, t]) => `<option value="${k}">${t}</option>`).join("")}</select>
+          <button class="small del" aria-label="Klasse ${esc(c.name)} löschen">Löschen</button>
+        </div>
+      </div>`).join("");
+  }
+  const thr = Math.round(d.threshold * 100);
+  if (document.activeElement !== $("kiThr")) { $("kiThr").value = thr; $("kiThrV").textContent = thr + " %"; }
+  d.classes.forEach(c => {
+    const row = $("kiList").querySelector(`[data-n="${CSS.escape(c.name)}"]`);
+    if (!row) return;
+    const sc = Math.round((d.scores[c.name] || 0) * 100);
+    row.querySelector(".cnt").textContent = `${c.count} Fotos · ${c.count ? sc + " % ähnlich" : "noch keine Fotos"}`;
+    row.querySelector(".lvl div").style.width = sc + "%";
+    row.classList.toggle("hit", d.label === c.name);
+    const sel = row.querySelector("select");
+    if (document.activeElement !== sel) sel.value = c.reaction;
+  });
+  const lab = $("kiLabel");
+  lab.textContent = !d.ready ? "Bildmodell lädt" : d.label ? `${d.label} ${Math.round(d.score * 100)} %` : (d.classes.length ? "unbekannt" : "noch nichts gelernt");
+  lab.classList.toggle("hit", !!d.label);
+}
+$("kiNew").onsubmit = e => { e.preventDefault(); const n = $("kiName").value.trim(); if (n) { kiPost("class", {name: n}); $("kiName").value = ""; } };
+$("kiThr").oninput = () => $("kiThrV").textContent = $("kiThr").value + " %";
+$("kiThr").onchange = () => kiPost("threshold", {value: $("kiThr").value / 100});
+const nameOf = el => el.closest(".kc")?.dataset.n;
+$("kiList").addEventListener("click", e => {
+  const n = nameOf(e.target);
+  if (e.target.classList.contains("undo")) kiPost("undo", {name: n});
+  if (e.target.classList.contains("del") && confirm(`Klasse „${n}“ mit allen Fotos löschen?`)) kiPost("delete", {name: n});
+});
+$("kiList").addEventListener("change", e => { if (e.target.tagName === "SELECT") kiPost("reaction", {name: nameOf(e.target), reaction: e.target.value}); });
+const stopRec = () => { if (kiRec) { clearInterval(kiRec.t); kiRec.b.classList.remove("busy"); kiRec.b.textContent = "Fotos aufnehmen"; kiRec = null; } };
+$("kiList").addEventListener("pointerdown", e => {
+  const b = e.target.closest(".rec"); if (!b) return;
+  e.preventDefault(); b.setPointerCapture(e.pointerId); stopRec();
+  const n = nameOf(b); b.classList.add("busy"); b.textContent = "nimmt auf …";
+  const shot = () => kiPost("capture", {name: n});
+  shot(); kiRec = {b, t: setInterval(shot, 330)};
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => $("kiList").addEventListener(ev, stopRec));
+async function pollKi() {
+  if (mode !== "ki") return;
+  try { renderKi(await (await fetch("/api/ki")).json()); } catch {}
+}
+setInterval(pollKi, 500);
+
 }
 </script>
 </body>
