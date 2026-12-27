@@ -17,6 +17,7 @@ import time
 
 VOICE = "de_DE-thorsten-medium"
 SONG_DIR = "/home/picaradm/songs"         # put .mp3/.wav files here for the singing mode
+REVERSE_SPEED = 10                       # reversing is always very slow (slowest reliable speed)
 COMMANDS = ["links", "rechts", "geradeaus", "rückwärts", "zurück", "stopp", "halt", "ja", "nein"]
 
 px = None          # set by init()
@@ -202,7 +203,7 @@ def _voice(distance, grayscale):
     if cmd == "stopp":
         px.stop(); return
     if cmd == "rückwärts":
-        px.set_dir_servo_angle(0); px.backward(20); return
+        px.set_dir_servo_angle(0); px.backward(REVERSE_SPEED); return
     px.set_dir_servo_angle({"links": -30, "rechts": 30}.get(cmd, 0))
     if not safe_forward(20, distance, grayscale):
         _state["cmd"] = "stopp"             # wait for the next command after a stop
@@ -219,7 +220,7 @@ def _random(distance, grayscale):
     if not safe_forward(15, distance, grayscale, obstacle_cm=25):
         # back up while turning, then pick a new direction
         px.set_dir_servo_angle(random.choice([-30, 30]))
-        px.backward(15)
+        px.backward(REVERSE_SPEED)
         _state["backing_until"] = now + 1.2
         _state["next_turn"] = now + 1.2
         _clear("edge"); _clear("obstacle")
@@ -237,7 +238,7 @@ def _person(distance, grayscale):
         if w < 70:
             safe_forward(18, distance, grayscale, obstacle_cm=30)
         elif w > 120:
-            px.backward(15)                  # too close: back off
+            px.backward(REVERSE_SPEED)       # too close: back off slowly
         else:
             px.stop()
     elif time.time() - _state.get("seen", 0) > 1.5:
@@ -285,8 +286,9 @@ def _object(distance, grayscale):
         word = heard()
         if word == "ja" and _state["color"]:
             Vilib.color_detect(_state["color"])
-            _state["phase"] = "follow"
-            say(f"Alles klar. Ich folge dem {GERMAN[_state['color']][1]} Objekt.")
+            _state["phase"] = "step_back"
+            say("Alles klar. Geh ein paar Schritte zurück.")
+            _set_status("geh ein paar Schritte zurück")
             listening.clear()
             return
         if color and now > _state["next_ask"]:
@@ -298,19 +300,28 @@ def _object(distance, grayscale):
             _set_status("halte das Objekt nah vor die Kamera")
             _state["next_ask"] = now + 2
         return
-    # follow: forward when far, backward when it comes close
     p = Vilib.detect_obj_parameter
+    if _state["phase"] == "step_back":
+        # wait (standing still) until the object is at a normal distance, then start following
+        px.stop()
+        if p.get("color_n", 0) > 0 and p["color_w"] < 160 and not (0 < distance < 30):
+            _state["phase"] = "follow"
+            _state["seen"] = now
+            say("Los gehts. Ich folge dir.")
+        return
+    # follow: forward when far, back away slowly only when it comes close during following
     if p.get("color_n", 0) > 0:
         _state["seen"] = now
         _clear("lost")
         x, w = p["color_x"], p["color_w"]
         _set_status(f"folge dem {GERMAN[_state['color']][1]} Objekt ({w} px)")
         px.set_dir_servo_angle(max(-30, min(30, (x - 320) / 320 * 30)))
-        if 0 < distance < 15 or w > 220:
+        if 0 < distance < 15 or w > 260:
             px.set_dir_servo_angle(0)
-            px.backward(18)                  # object approaches: back away
+            px.backward(REVERSE_SPEED)       # object approaches: back away slowly
         elif w < 120:
-            safe_forward(18, distance, grayscale, obstacle_cm=15)
+            safe_forward(18, distance, grayscale, obstacle_cm=15)   # far: follow
+        # 120..260 px: close enough, wait
         else:
             px.stop()
     elif now - _state.get("seen", now) > 1.5:

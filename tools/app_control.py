@@ -57,6 +57,7 @@ LINE_TRACK_SPEED = 10
 LINE_TRACK_ANGLE_OFFSET = 20
 
 AVOID_OBSTACLES_SPEED = 15   # SunFounder used 40
+REVERSE_MAX = 10             # reversing is always very slow, whatever the joystick says
 OBSTACLE_STOP_CM = 25        # stop when something is closer than this
 OBSTACLE_CLEAR_CM = 35       # drive on when it is further away than this
 
@@ -265,7 +266,7 @@ def main():
                 if speak in ["forward", "move forward", "go forward", "move ahead"]:
                     px.forward(VOICE_SPEED)
                 elif speak in ["backward", "move backward", "back up", "reverse"]:
-                    px.backward(VOICE_SPEED)
+                    px.backward(min(VOICE_SPEED, REVERSE_MAX))
                 elif speak in ["left", "turn left", "from left", "go left"]:
                     px.set_dir_servo_angle(-30)
                     px.forward(60)
@@ -331,7 +332,7 @@ def main():
                 px.forward(speed)
             elif speed < 0:
                 speed = -speed
-                px.backward(speed)
+                px.backward(min(speed, REVERSE_MAX))
             else:
                 px.stop()
             web_driving = True
@@ -348,7 +349,7 @@ def main():
                     px.forward(speed)
                 elif speed < 0:
                     speed = -speed
-                    px.backward(speed)
+                    px.backward(min(speed, REVERSE_MAX))
                 else:
                     px.stop()
 
