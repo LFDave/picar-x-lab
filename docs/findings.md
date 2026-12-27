@@ -166,3 +166,12 @@ See also [how-it-works.md](how-it-works.md) for the architecture diagram.
   `/opt/vilib/efficientdet_lite0.tflite` has raw outputs without NMS (19206 anchors), so it's not used.
 - `coco_labels.txt` is "id name" with gaps in the ids; the class output is that id.
 - Works on the Pi 5 CPU at about 4 checks a second next to everything else. In a dark room it only found a chair at 50 %.
+
+## Own AI / image embedder (2026-12-28)
+
+- Model: MediaPipe image embedder MobileNetV3 Small, float32
+  (`storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_small/float32/latest/mobilenet_v3_small.tflite`,
+  4 MB, saved to `/opt/picarx-ki/`). Input 1×224×224×3 float32, output 1024 numbers.
+- Input scaling 0..1 separates far better than -1..1: consecutive frames 0.98, same scene 1.00, different scenes
+  0.04–0.25 (cosine), against 0.30–0.40 for unrelated scenes with -1..1.
+- First test: 8 photos of the room scene, then the same scene scored 94 %. Default threshold 65 %.

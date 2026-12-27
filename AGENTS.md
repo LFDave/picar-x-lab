@@ -24,6 +24,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [tools/web_control.py](tools/web_control.py), [tools/web/index.html](tools/web/index.html) | Steering website on port 8080 (German): camera, joystick, mode picker, battery, object boxes; served from inside app_control | parent, kid |
 | [tools/modes.py](tools/modes.py) | Extra modes picked on the website: voice control, person/object following, random driving, singing, "Was ist das?", game "Schatzsuche"; German speech (Piper Thorsten) and Vosk listener | runs in the service |
 | [tools/vision.py](tools/vision.py) | Object recognition: SSD MobileNet (COCO, /opt/vilib/detect.tflite) on LiteRT (`ai-edge-litert`), German names | runs in the service |
+| [tools/learn.py](tools/learn.py) | "Eigene KI": teach the car your own classes from the website; MobileNetV3 Small image embedder + cosine similarity (no retraining, one class is enough); data in /home/picaradm/picarx-ki | runs in the service |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
 | [missions/01_hello_car.py](missions/01_hello_car.py) | Drive forward and stop; change numbers | kid, lesson 1 |
 | [missions/02_wiggle.py](missions/02_wiggle.py) | Steering and camera pan/tilt | kid, lesson 2 |

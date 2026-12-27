@@ -145,6 +145,11 @@ If `picarx.home` or `picarx.local` gives "address not found" in Chrome, use the 
   Singen, **Was ist das?** (names the objects it sees, boxes on the camera picture), **Schatzsuche** (game: the car
   asks for an object, you bring it and hold it in front of the camera; 5 rounds, 60 s each, say "weiter" or
   press "Überspringen" to skip).
+- **Eigene KI**: teach the car your own things (your pet, a toy). Type a class name, hold the thing in front of
+  the camera and keep "Fotos aufnehmen" pressed (about 3 photos a second, 20+ from different sides). The car then
+  shows "Bello 91 %" or "unbekannt" and reacts (say the name, bark, meow or nothing). New classes any time, no
+  retraining. The slider sets how similar a picture must be (locker ↔ streng). A class "nichts" with photos of the
+  usual surroundings cuts false alarms. Photos stay on the car in `/home/picaradm/picarx-ki/`.
 - Object recognition knows the 80 COCO object kinds (cup, bottle, book, phone, banana, apple, teddy bear, ...).
   It needs light: in a dark room it sees little.
 
