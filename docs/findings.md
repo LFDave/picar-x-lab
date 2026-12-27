@@ -33,6 +33,23 @@ Calibration was done over SSH without the interactive tool, with `Picarx().dir_s
 `cam_pan_servo_calibrate(v)`, `cam_tilt_servo_calibrate(v)` and `motor_direction_calibrate(motor, ±1)`.
 They write `/opt/picar-x/picar-x.conf`, which is created on the first `Picarx()` call.
 
+## Floor sensor and line following (2026-12-27)
+
+- **`get_line_status()` returns 1 for the black line and 0 for the light floor** (robot-hat `Grayscale_Module.read_status`:
+  `0 if data > reference else 1`). The comment in SunFounder's `6.line_tracking.py` says the opposite.
+- Readings on a light wooden table with black electrical tape (left / middle / right):
+  table ~1026 / 792 / 1442, tape 125 / ~147 / 220, car in the air ~13 / 13 / 13.
+  The three sensors differ a lot on the same surface, so each needs its own threshold.
+- Saved: `line_reference = [576, 470, 831]` (halfway table/tape), `cliff_reference = [72, 80, 120]` (halfway air/tape).
+  Calibrated over SSH with fixed positions (all on table, tape under left, tape under right, in the air) instead of
+  `1.cali_grayscale.py`; a timed "slide the car" approach didn't work remotely.
+- Reading right after `Picarx()` (0.5 s) returned `[2571, 3085, 3599]` = bytes `0x0A0B 0x0C0D 0x0E0F`: junk while the HAT
+  restarts. Wait about 1 s or more.
+- `missions/06_follow_the_line.py`, track with 2 curves on a table: run 1 (steer 0/±20) lost the line in the first curve;
+  run 2 (±30 plus search toward the last-seen side) followed both curves; run 3 (gentle ±12 when the line is under two
+  sensors) followed both curves, still weaving (camera frames every 0.5 s), and the cliff stop halted it at the table edge.
+- Smoother driving would need proportional steering from the raw values (idea for a mission 7).
+
 ## Install notes (Raspberry Pi OS Trixie, 64-bit)
 
 - The user created in Imager **needs a password for sudo** on Trixie. We added `/etc/sudoers.d/010_picaradm-nopasswd`

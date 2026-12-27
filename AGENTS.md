@@ -24,6 +24,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [missions/03_square_dance.py](missions/03_square_dance.py) | Loops and functions | kid, lesson 3 |
 | [missions/04_parking_sensor.py](missions/04_parking_sensor.py) | Ultrasonic sensor and `if` | kid, lesson 4 |
 | [missions/05_dont_fall.py](missions/05_dont_fall.py) | Grayscale / cliff sensor (needs calibration) | kid, lesson 5 |
+| [missions/06_follow_the_line.py](missions/06_follow_the_line.py) | Line following with gentle/full steering, cliff stop, lost-line stop, 30 s limit | kid, lesson 6 |
 | [missions/my_playground.py](missions/my_playground.py) | Blank template with an API cheat sheet | kid |
 
 ## Running code
@@ -32,6 +33,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 - There is no simulator and no tests that run without the car. Check syntax off-device with
   `python3 -m py_compile missions/*.py tools/*.py`.
 - Test new motion code with the wheels off the ground first.
+- After `Picarx()` wait about 1 s before reading sensors: it resets the HAT, and reads in the first ~0.5 s return junk.
 
 ## Rules for changes
 
@@ -55,7 +57,8 @@ px.set_dir_servo_angle(a)                         # steering
 px.set_cam_pan_angle(a); px.set_cam_tilt_angle(a) # camera head
 px.get_distance()                                 # cm, negative = no reading
 gs = px.get_grayscale_data()                      # [left, middle, right]
-px.get_line_status(gs); px.get_cliff_status(gs)
+px.get_line_status(gs)                            # [L, M, R]: 1 = black line, 0 = light floor
+px.get_cliff_status(gs)                           # True = no floor (edge)
 ```
 
 SunFounder's own examples (camera, line tracking, voice) live on the Pi in `~/picar-x/example/`.

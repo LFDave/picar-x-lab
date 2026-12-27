@@ -9,3 +9,4 @@ secret.py
 *.png
 *.h264
 *.mp4
+runs/
