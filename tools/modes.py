@@ -90,13 +90,17 @@ def _listener():
             if time.time() - last_report > 3:
                 print(f"listening, mic peak level {peak}", flush=True)
                 peak, last_report = 0, time.time()
+            # React to the in-progress (partial) result: background noise on the car means vosk
+            # rarely detects the silence it needs to finish a sentence.
             if rec.AcceptWaveform(data):
                 text = json.loads(rec.Result()).get("text", "")
-                if text:
-                    print(f"heard: {text}", flush=True)
-                for word in text.split():
-                    if word in COMMANDS:
-                        _heard.put(word)
+            else:
+                text = json.loads(rec.PartialResult()).get("partial", "")
+            found = [w for w in text.split() if w in COMMANDS]
+            if found:
+                print(f"heard: {text}", flush=True)
+                _heard.put(found[-1])
+                rec.Reset()                  # start fresh for the next command
 
 
 def heard():
