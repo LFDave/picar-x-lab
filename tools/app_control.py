@@ -88,7 +88,8 @@ if os.geteuid() != 0:
 
 def horn(): 
     _status, _result = utils.run_command('sudo killall pulseaudio')
-    music.sound_play_threading(f'{UserHome}/picar-x/sounds/car-double-horn.wav')
+    if not modes.muted.is_set():
+        music.sound_play_threading(f'{UserHome}/picar-x/sounds/car-double-horn.wav')
 
 def say(text):
     """Speak through the car's speaker (German Piper voice, queued so driving doesn't wait)."""

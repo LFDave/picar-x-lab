@@ -1,0 +1,45 @@
+# PiCar-X Fernsteuerung (agent guide)
+
+> A small robot car (SunFounder PiCar-X on a Raspberry Pi 5) in a family home, often driven with a child
+> watching. This page is its remote control. Agents can use the car through MCP or through the same HTTP API
+> the page uses. The car speaks German; the page is in German.
+
+## When to use this
+
+- Drive the car, look through its camera, switch its modes (line following, obstacle mode, games, object
+  recognition), teach it new things to recognise.
+- Not for: anything outside this house, fast driving, or turning the sound on without asking the user.
+
+## MCP (preferred)
+
+Endpoint: `POST http://<car>:8080/mcp` (Streamable HTTP, JSON responses, no sessions, no streaming).
+
+    claude mcp add --transport http picarx http://picarx.local:8080/mcp
+
+Tools: `car_status`, `camera_snapshot` (JPEG), `drive` (speed -40..40, steer -100..100, at most 3 s, then
+stops), `stop`, `set_mode`, `move_head`, `say` (German, fails while muted), `set_mute`, `confirm`, `own_ai`
+(list, add_class, capture, delete_class, threshold, reaction).
+
+Good loop: `car_status` -> `camera_snapshot` -> `drive` for 0.5-2 s at speed 15-30 -> repeat.
+
+## HTTP API (what the page itself uses)
+
+- `GET /api/status`: mode, distance (cm, -1 = nothing), grayscale [left, middle, right], battery, muted,
+  status text, recognised objects (boxes 0..1).
+- `POST /api/drive {"steer": -100..100, "speed": -100..100}`: expires after 0.5 s; resend every 100-300 ms.
+- `POST /api/mode {"mode": "manual|line|obstacle|voice|person|object|random|sing|identify|treasure|ki"}`
+- `POST /api/head {"pan": -90..90, "tilt": -35..65}`, `POST /api/stop`, `POST /api/confirm`,
+  `POST /api/mute {"muted": true|false}`
+- Own AI: `GET /api/ki`, `POST /api/ki/{class|capture|undo|delete|threshold|reaction}` with `{"name", ...}`.
+- `GET /video`: MJPEG camera stream, 640x480.
+
+## Safety (enforced by the car, whatever the caller sends)
+
+- Stops at table edges and in front of obstacles closer than 15 cm, and says why (when not muted).
+- Reversing is capped at speed 10. Drive commands expire after 0.5 s, so a lost connection stops the car.
+- Sound is off by default. Leaving line or obstacle mode stops the car.
+- No login: anyone on the home Wi-Fi can use the car. Don't expose port 8080 to the internet.
+
+## More
+
+- Source and docs: https://github.com/LFDave/picar-x-lab (see `prd/` and `ARCHITECTURE.md`).

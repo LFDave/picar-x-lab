@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 PORT = 8080
 DRIVE_TIMEOUT = 0.5
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "index.html")
+AGENT_GUIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "llms.txt")
 CAMERA = "http://127.0.0.1:9000/mjpg"   # vilib's stream, passed through as /video (same origin, works over HTTPS)
 # HTTPS turns on when these exist (see SETUP.md); otherwise plain HTTP
 CERT_DIR = "/etc/picarx-web"
@@ -107,6 +108,14 @@ def _battery_watch():
         time.sleep(10)
 
 
+def _muted():
+    try:
+        import modes
+        return modes.muted.is_set()
+    except Exception:
+        return True
+
+
 def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
@@ -128,6 +137,11 @@ class _Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             with open(PAGE, "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
+        elif self.path == "/llms.txt":
+            with open(AGENT_GUIDE, "rb") as f:
+                self._send(200, f.read(), "text/plain; charset=utf-8")
+        elif self.path == "/mcp":
+            self._send(405, {"error": "use POST (MCP Streamable HTTP, JSON responses only)"})
         elif self.path == "/video":
             self._video()
         elif self.path == "/api/ki":
@@ -135,7 +149,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(200, learn.info())
         elif self.path == "/api/status":
             with _lock:
-                self._send(200, {"mode": _state["mode"], "battery": _state["battery"], **_state["telemetry"]})
+                self._send(200, {"mode": _state["mode"], "battery": _state["battery"], "muted": _muted(),
+                                 **_state["telemetry"]})
         else:
             self._send(404, {"error": "not found"})
 
@@ -165,6 +180,8 @@ class _Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
         except (ValueError, json.JSONDecodeError):
             return self._send(400, {"error": "bad json"})
+        if self.path == "/mcp":
+            return self._mcp(body)
         if self.path.startswith("/api/ki/"):
             return self._ki(self.path[len("/api/ki/"):], body)
         with _lock:
@@ -178,6 +195,9 @@ class _Handler(BaseHTTPRequestHandler):
                 if mode not in MODES:
                     return self._send(400, {"error": f"mode must be one of {', '.join(MODES)}"})
                 _state["mode"] = mode
+            elif self.path == "/api/mute":
+                import modes
+                modes.set_muted(bool(body.get("muted", True)))
             elif self.path == "/api/confirm":
                 _state["confirm"] = True
             elif self.path == "/api/stop":
@@ -188,6 +208,20 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "not found"})
             self._send(200, {"ok": True, "mode": _state["mode"]})
 
+
+    def _mcp(self, body):
+        """MCP endpoint for AI agents (tools/mcp_server.py)."""
+        import mcp_server
+        origin = self.headers.get("Origin")
+        if origin and origin.split("://")[-1] != self.headers.get("Host", ""):
+            return self._send(403, {"error": "cross-origin MCP requests are not allowed"})
+        replies = [r for r in (mcp_server.handle(m) for m in (body if isinstance(body, list) else [body])) if r]
+        if not replies:
+            self.send_response(202)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self._send(200, replies if isinstance(body, list) else replies[0])
 
     def _ki(self, action, body):
         """Own AI ("Eigene KI"): classes, photos, threshold. See tools/learn.py."""

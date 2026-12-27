@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PiCar-X Fernsteuerung</title>
+<link rel="alternate" href="/llms.txt" type="text/plain" title="Agent guide">
 <meta name="claude:search" content="A German remote control page for a small robot car. It shows the live camera picture, a distance scale and floor sensor levels, with a touch joystick, a stop button, a mode picker (drive yourself, line following, obstacle mode, voice control, follow a person, follow an object, random driving, singing) and camera head controls. Styled like a precision instrument in aluminium, black and orange.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
@@ -29,6 +30,9 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:600;margin:0;lett
 #bat .cell::after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:4px;background:currentColor;border-radius:0 1px 1px 0}
 #bat .cell i{display:block;height:100%;width:0;background:#1fae5b;border-radius:1px;transition:width .4s}
 #bat[hidden]{display:none}
+#mute{min-height:40px;font-size:14px;font-weight:500;padding:0 12px;display:flex;align-items:center;gap:6px;color:var(--dim)}
+#mute svg{width:18px;height:18px}
+#mute[aria-pressed=false]{color:var(--ink);border-color:var(--ink)}
 #bat.low{color:var(--acc)}#bat.low .cell i{background:var(--acc)}
 #bat.critical{color:var(--stop)}#bat.critical .cell i{background:var(--stop)}
 #batwarn{grid-column:1/-1;margin:0;padding:12px 16px;border-radius:12px;background:var(--stop);color:#fff;font-weight:500}
@@ -80,6 +84,7 @@ input[type=range]::-moz-range-track{height:4px;background:var(--ink);border-radi
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--acc);margin-top:-11px;border:3px solid var(--plate);box-shadow:0 1px 4px #0005}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--plate)}
 .hint{font-size:13px;color:var(--dim);margin:12px 0 0}
+.hint a{color:inherit}
 /* own AI panel */
 #ki h2{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
 #ki label.side{display:flex;justify-content:space-between;font-size:14px;color:var(--dim)}#ki label.side b{color:var(--ink)}
@@ -106,6 +111,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
   <header>
     <h1>PiCar-X</h1>
     <div class="top">
+      <button id="mute" aria-pressed="true" title="Ton ein- oder ausschalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" style="display:none"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg><span>Ton aus</span></button>
       <div id="bat" title="Akku" hidden><div class="cell"><i></i></div><span></span></div>
       <div id="conn"><i></i><span>verbinde</span></div>
     </div>
@@ -156,7 +162,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
       <label class="side" for="tilt"><span>Kamera runter / hoch</span></label>
       <input id="tilt" type="range" min="-35" max="65" value="0">
     </div>
-    <p class="hint">Zum Fahren den orangen Knopf ziehen. Tastatur: W A S D, Leertaste hält an.</p>
+    <p class="hint">Zum Fahren den orangen Knopf ziehen. Tastatur: W A S D, Leertaste hält an. · <a href="/llms.txt">Für KI-Agenten</a></p>
   </section>
 </main>
 <script>
@@ -228,6 +234,7 @@ const MODES = [
 $("modes").innerHTML = MODES.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join("");
 $("modes").onclick = e => { const m = e.target.dataset.m; if (m) post("/api/mode", {mode: m}); };
 $("yes").onclick = () => post("/api/confirm");
+$("mute").onclick = () => post("/api/mute", {muted: $("mute").getAttribute("aria-pressed") !== "true"}).then(poll);
 
 let headTimer;
 const sendHead = () => { clearTimeout(headTimer); headTimer = setTimeout(() => post("/api/head", {pan: +$("pan").value, tilt: +$("tilt").value}), 50); };
@@ -256,6 +263,10 @@ async function poll() {
       $("v" + i).textContent = String(Number(v));
       $("f" + i).style.width = Math.min(100, Number(v) / 15) + "%";
     });
+    const m = s.muted !== false;
+    $("mute").setAttribute("aria-pressed", m);
+    $("mute").querySelector(".on").style.display = m ? "none" : ""; $("mute").querySelector(".off").style.display = m ? "" : "none";
+    $("mute").lastElementChild.textContent = m ? "Ton aus" : "Ton an";
     const b = s.battery;
     $("bat").hidden = !b;
     if (b) {

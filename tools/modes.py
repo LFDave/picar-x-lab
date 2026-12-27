@@ -45,9 +45,28 @@ _speech = queue.Queue()
 speaking = threading.Event()
 
 
+muted = threading.Event()
+muted.set()                              # sound is off until someone turns it on (website button)
+
+
+def set_muted(on):
+    """Mute or unmute every sound of the car: speech, songs, fanfares, the horn."""
+    if on:
+        muted.set()
+        while not _speech.empty():
+            try:
+                _speech.get_nowait()
+            except queue.Empty:
+                break
+        subprocess.run(["pkill", "-f", "picarx-song"], check=False)
+    else:
+        muted.clear()
+
+
 def say(text):
-    """Say something in German without blocking the driving loop."""
-    _speech.put(text)
+    """Say something in German without blocking the driving loop (silent while muted)."""
+    if not muted.is_set():
+        _speech.put(text)
 
 
 def _speaker():
@@ -443,6 +462,9 @@ def _sing():
     stop_flag = lambda: _state.get("stop_song") or _mode != "sing"
     dancer = threading.Thread(target=_dance, args=(stop_flag,), daemon=True)
     try:
+        if muted.is_set():
+            _set_status("Ton ist aus: zum Singen den Ton einschalten")
+            return
         say("Ich singe dir ein Lied!")
         while speaking.is_set() or not _speech.empty():
             time.sleep(0.1)
@@ -459,7 +481,7 @@ def _sing():
         print(f"singing failed: {e}")
     finally:
         _state["stop_song"] = True
-        if _mode == "sing":
+        if _mode == "sing" and not muted.is_set():
             _set_status("fertig gesungen")
 
 
@@ -502,6 +524,8 @@ ROUND_SECONDS = 60
 
 
 def _fanfare():
+    if muted.is_set():
+        return
     subprocess.run(["play", "-q", "-n", "synth", "0.15", "triangle", "523", ":", "synth", "0.15", "triangle", "659",
                     ":", "synth", "0.15", "triangle", "784", ":", "synth", "0.5", "triangle", "1047",
                     "vol", "0.4"], check=False)
