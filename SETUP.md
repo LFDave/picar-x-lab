@@ -4,6 +4,8 @@ Hardware: SunFounder PiCar-X v2.0 with a Raspberry Pi 5.
 Plan: Raspberry Pi OS + Python first, so we can test and calibrate everything safely.
 EzBlock (block coding) is optional later, on the same SD card (re-imaged).
 
+More background (pin map, install quirks, sources): [docs/findings.md](docs/findings.md)
+
 ---
 
 ## 0. Before you start
