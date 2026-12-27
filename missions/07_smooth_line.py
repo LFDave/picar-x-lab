@@ -11,6 +11,8 @@
 
 import time
 from picarx import Picarx
+from picarx import utils
+from picarx.tts import Espeak
 
 # Sensor numbers measured on our table and tape: [left, middle, right]
 TABLE = [1026, 792, 1442]   # light floor
@@ -34,6 +36,8 @@ def darkness(values):
 
 
 px = Picarx()
+utils.enable_speaker()
+tts = Espeak()       # lets the car talk
 time.sleep(1)                    # let the car wake up
 px.set_cam_tilt_angle(-35)       # look down at the line
 
@@ -49,7 +53,9 @@ try:
 
         # 1. No floor? STOP!
         if px.get_cliff_status(values):
+            px.stop()
             print("Edge! Stopping.")
+            tts.say("stopping, edge found")
             break
 
         # Something in front of us? Wait until it's gone.

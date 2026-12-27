@@ -10,6 +10,8 @@
 
 import time
 from picarx import Picarx
+from picarx import utils
+from picarx.tts import Espeak
 
 SPEED = 10        # slow! try 15 or 20 once it works
 TURN = 30         # steer this much when only an outer sensor sees the line (0 to 30)
@@ -18,6 +20,8 @@ OBSTACLE_CM = 15  # wait if something is closer than this
 MAX_SECONDS = 30  # stop after this many seconds
 
 px = Picarx()
+utils.enable_speaker()
+tts = Espeak()       # lets the car talk
 time.sleep(1)     # let the car wake up
 px.set_cam_tilt_angle(-35)   # look down at the line
 
@@ -32,7 +36,9 @@ try:
 
         # 1. No floor? STOP! (table edge, stairs)
         if px.get_cliff_status(floor):
+            px.stop()
             print("Edge! Stopping.")
+            tts.say("stopping, edge found")
             break
 
         # Something in front of us? Wait until it's gone.

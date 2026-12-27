@@ -3,7 +3,7 @@
 # Based on SunFounder's picar-x example 12.app_control.py (branch 2.1.x),
 # https://github.com/sunfounder/picar-x, licensed GPL-2.0. Modified for picar-x-lab:
 #   - line following (switch I) uses the smooth steering of missions/07_smooth_line.py,
-#     stops at a table edge and waits while an obstacle is in front
+#     stops at a table edge (says "stopping, edge found") and waits while an obstacle is in front
 #   - obstacle mode (switch E) drives slowly, stops at an obstacle and says "obstacle found, stopping",
 #     drives on once the way is clear; also stops at a table edge
 #   - distance is read with one quick try (get_distance() retries 10x and can block ~0.6 s)
@@ -60,6 +60,7 @@ line_angle = 0.0
 line_position = 0.0
 line_last_seen = 0.0
 obstacle_waiting = False
+at_edge = False              # so we only say it once per edge
 
 DETECT_COLOR = 'red' # red, green, blue, yellow , orange, purple
 last_values = {}
@@ -87,11 +88,23 @@ def say(text):
         print(f"say failed: {e}")
 
 
+def edge_stop(grayscale):
+    """True (and stop, and say so once) when there's no floor under the front sensors."""
+    global at_edge
+    if px.get_cliff_status(grayscale):
+        px.stop()
+        if not at_edge:
+            at_edge = True
+            say("stopping, edge found")
+        return True
+    at_edge = False
+    return False
+
+
 def avoid_obstacles(distance, grayscale):
     """Drive slowly; stop at an obstacle (and say so) or a table edge; go on when clear."""
     global obstacle_waiting
-    if px.get_cliff_status(grayscale):
-        px.stop()
+    if edge_stop(grayscale):
         return
     if obstacle_waiting:
         if distance < 0 or distance > OBSTACLE_CLEAR_CM:
@@ -137,8 +150,7 @@ def outHandle():
 def line_track(distance, grayscale):
     """Smooth line following (missions/07_smooth_line.py) with edge and obstacle stop."""
     global line_angle, line_position, line_last_seen
-    if px.get_cliff_status(grayscale):
-        px.stop()
+    if edge_stop(grayscale):
         return
     if 0 < distance < LINE_OBSTACLE_CM:
         px.stop()
