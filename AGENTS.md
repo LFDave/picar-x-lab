@@ -6,7 +6,7 @@ Guide for AI coding agents (Claude Code, Codex, Copilot, ...) working in this re
 
 Starter code for a **SunFounder PiCar-X v2.0** robot car on a **Raspberry Pi 5** (Raspberry Pi OS 64-bit, Trixie),
 used by a **child learning to program**, with a parent as admin. The code runs **on the Pi**, which is reached as
-`picarx.local` over SSH. It uses SunFounder's `picarx` Python library (installed by `tools/install_on_pi.sh`).
+`picarx` over SSH (see `~/.ssh/config`). It uses SunFounder's `picarx` Python library (installed by `tools/install_on_pi.sh`).
 
 ## Repo map
 
@@ -16,6 +16,8 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [SETUP.md](SETUP.md) | Flash, install, calibrate, health check, troubleshooting, EzBlock later | parent |
 | [docs/how-it-works.md](docs/how-it-works.md) | Architecture diagram (car, Pi, SD card, laptop, Wi-Fi), remote control vs. programming, AI options | parent, kid, agents |
 | [BACKLOG.md](BACKLOG.md) | Planned improvements to the setup | parent, agents |
+| [prd/](prd/README.md) | One PRD per epic: goal, scope, requirements with status and evidence, acceptance criteria | agents, parent |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, control flow, state, dependencies, key decisions | agents |
 | [docs/findings.md](docs/findings.md) | Verified facts: pin map, install quirks, zeroing risk, EzBlock Pi 5 status, sources | parent, agents |
 | [tools/install_on_pi.sh](tools/install_on_pi.sh) | One-shot install of robot-hat, vilib, picar-x, I2C, sound | run once on the Pi |
 | [tools/run.sh](tools/run.sh) | Run a mission on the car from the laptop without committing (`tools/run.sh 7`) | parent, kid |
@@ -25,6 +27,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [tools/modes.py](tools/modes.py) | Extra modes picked on the website: voice control, person/object following, random driving, singing, "Was ist das?", game "Schatzsuche"; German speech (Piper Thorsten) and Vosk listener | runs in the service |
 | [tools/vision.py](tools/vision.py) | Object recognition: SSD MobileNet (COCO, /opt/vilib/detect.tflite) on LiteRT (`ai-edge-litert`), German names | runs in the service |
 | [tools/learn.py](tools/learn.py) | "Eigene KI": teach the car your own classes from the website; MobileNetV3 Small image embedder + cosine similarity (no retraining, one class is enough); data in /home/picaradm/picarx-ki | runs in the service |
+| [tools/mcp_server.py](tools/mcp_server.py), [tools/web/llms.txt](tools/web/llms.txt) | MCP server for agents at `POST /mcp` and the agent guide at `/llms.txt` | agents |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
 | [missions/01_hello_car.py](missions/01_hello_car.py) | Drive forward and stop; change numbers | kid, lesson 1 |
 | [missions/02_wiggle.py](missions/02_wiggle.py) | Steering and camera pan/tilt | kid, lesson 2 |
@@ -45,6 +48,11 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 - After `Picarx()` wait about 1 s before reading sensors: it resets the HAT, and reads in the first ~0.5 s return junk.
 
 ## Rules for changes
+
+- **Update the PRD in the same commit.** Every change to behaviour, scope or requirements updates its file in
+  [prd/](prd/README.md) (status `planned`, `implemented` or `verified` with evidence); new epics get a PRD first.
+  Changes to components, data flow or dependencies also update [ARCHITECTURE.md](ARCHITECTURE.md).
+  Agent-facing behaviour (MCP tools, HTTP API) also updates [tools/web/llms.txt](tools/web/llms.txt).
 
 - **Kid-facing files** (`README.md`, `missions/`): short, plain English, one idea per mission, a `# TRY THIS:` line
   at the top, lots of comments, no classes or advanced Python. Speeds 30 or less by default.

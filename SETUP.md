@@ -150,6 +150,10 @@ If `picarx.home` or `picarx.local` gives "address not found" in Chrome, use the 
   shows "Bello 91 %" or "unbekannt" and reacts (say the name, bark, meow or nothing). New classes any time, no
   retraining. The slider sets how similar a picture must be (locker ↔ streng). A class "nichts" with photos of the
   usual surroundings cuts false alarms. Photos stay on the car in `/home/picaradm/picarx-ki/`.
+- **Ton aus / Ton an** in the header: all car sounds are off after every start; switch them on when wanted.
+- If the phone app's obstacle switch is on, the phone app wins: switch it off there to stop obstacle mode.
+- **For AI agents**: the page links an agent guide at `/llms.txt`. Claude Code can drive the car through MCP:
+  `claude mcp add --transport http picarx http://picarx.local:8080/mcp`.
 - Object recognition knows the 80 COCO object kinds (cup, bottle, book, phone, banana, apple, teddy bear, ...).
   It needs light: in a dark room it sees little.
 
