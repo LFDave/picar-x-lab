@@ -85,6 +85,8 @@ def _listener():
                 continue
             if rec.AcceptWaveform(data):
                 text = json.loads(rec.Result()).get("text", "")
+                if text:
+                    print(f"heard: {text}", flush=True)
                 for word in text.split():
                     if word in COMMANDS:
                         _heard.put(word)
@@ -295,7 +297,7 @@ def _object(distance, grayscale):
             _state["color"] = color
             _set_status(f"ich sehe etwas {GERMAN[color][2]}. Richtig? Sag ja")
             say(f"Ich sehe gerade ein {GERMAN[color][0]} Objekt. Richtig?")
-            _state["next_ask"] = now + 6
+            _state["next_ask"] = now + 12            # give plenty of time to answer
         elif not color and now > _state["next_ask"]:
             _set_status("halte das Objekt nah vor die Kamera")
             _state["next_ask"] = now + 2
