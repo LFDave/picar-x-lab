@@ -29,6 +29,11 @@ Roughly easiest first. "Local" = runs on the car, no internet.
 - [ ] **Eigene KI trainieren** (local model, trained in the browser): the kid takes photos of their own toys in
       Google Teachable Machine, exports a TFLite model, and the car recognises those toys. Real machine learning,
       great for learning how training data matters.
+- [ ] **Haustier-Erkennung** (local): the car looks for our pet and barks or meows when it finds it.
+      Step 1 needs no training: the object model already knows "dog" and "cat", so the car can react to any dog or
+      cat and play a bark/meow sound. Step 2, to know *our* pet: a Teachable Machine model with the classes
+      "unser Hund", "anderer Hund", "nichts" (30–100 photos each, from the car camera or phone), or, from very few
+      photos, compare the camera picture with the pet's photo using a MobileNet feature vector (fun but less reliable).
 - [ ] **Gesten-Steuerung** (local, needs MediaPipe for Python 3.13 on arm64, check first): open hand = stop,
       point left/right = steer.
 - [ ] **Mit dem Auto reden / Was siehst du?** (cloud): speech-to-text, an LLM (for example Claude) for answers and
