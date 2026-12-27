@@ -37,6 +37,10 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:600;margin:0;lett
 .view img{width:100%;height:100%;object-fit:cover;display:block}
 .chip{position:absolute;left:12px;top:12px;background:#000a;color:#fff;font-size:14px;font-weight:500;padding:6px 10px;border-radius:999px;backdrop-filter:blur(4px)}
 .chip.auto{background:var(--acc)}
+#boxes{position:absolute;inset:0;pointer-events:none}
+#boxes div{position:absolute;border:2px solid var(--acc);border-radius:6px;box-shadow:0 0 0 1px #0006}
+#boxes span{position:absolute;left:-2px;top:-26px;background:var(--acc);color:#fff;font-size:13px;font-weight:500;padding:3px 7px;border-radius:5px 5px 5px 0;white-space:nowrap;font-variant-numeric:tabular-nums}
+#boxes div.low span{top:auto;bottom:-26px;border-radius:0 5px 5px 5px}
 .nocam{position:absolute;inset:0;display:grid;place-items:center;color:#aaa;font-size:15px}
 .read{display:flex;align-items:baseline;justify-content:space-between;margin-top:14px}
 .read span{color:var(--dim);font-size:14px}
@@ -94,6 +98,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="view">
       <div class="nocam">Kamera startet</div>
       <img id="cam" alt="Live-Kamerabild vom Auto">
+      <div id="boxes"></div>
       <div class="chip" id="mode">Selbst fahren</div>
     </div>
     <div class="read"><span>Abstand vorne</span><b id="dist">-</b></div>
@@ -185,6 +190,7 @@ let mode = "manual";
 const MODES = [
   ["manual", "Selbst fahren"], ["line", "Linie folgen"], ["obstacle", "Hindernisse"], ["voice", "Sprachsteuerung"],
   ["person", "Person folgen"], ["object", "Objekt folgen"], ["random", "Zufallsfahrt"], ["sing", "Singen"],
+  ["identify", "Was ist das?"], ["treasure", "Schatzsuche"],
 ];
 $("modes").innerHTML = MODES.map(([k, t]) => `<button data-m="${k}">${t}</button>`).join("");
 $("modes").onclick = e => { const m = e.target.dataset.m; if (m) post("/api/mode", {mode: m}); };
@@ -203,7 +209,12 @@ async function poll() {
     $("mode").classList.toggle("auto", s.mode !== "manual");
     document.querySelectorAll("#modes button").forEach(b => b.classList.toggle("on", b.dataset.m === s.mode));
     $("status").textContent = s.mode === "manual" ? "" : (s.status || "");
-    $("yes").hidden = s.mode !== "object";
+    $("yes").hidden = s.mode !== "object" && s.mode !== "treasure";
+    $("yes").textContent = s.mode === "treasure" ? "Überspringen" : "Ja, das ist es";
+    $("boxes").innerHTML = (s.objects || []).map(o => {
+      const [x0, y0, x1, y1] = o.box.map(v => (v * 100).toFixed(1));
+      return `<div class="${y0 < 8 ? "low" : ""}" style="left:${x0}%;top:${y0}%;width:${(x1 - x0).toFixed(1)}%;height:${(y1 - y0).toFixed(1)}%"><span>${o.short} ${Math.round(o.score * 100)} %</span></div>`;
+    }).join("");
     const d = Number(s.distance);
     $("dist").textContent = d > 0 ? `${d.toFixed(0)} cm` : "frei";
     $("ptr").style.left = (d > 0 ? Math.min(d, 100) : 100) + "%";

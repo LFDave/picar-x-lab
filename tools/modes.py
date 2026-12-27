@@ -1,6 +1,7 @@
 """Extra driving modes for the PiCar-X, run by tools/app_control.py (one step per main-loop pass).
 
-Modes: voice control, random driving, singing, person following, object following.
+Modes: voice control, random driving, singing, person following, object following,
+"Was ist das?" (names the objects it sees) and the game "Schatzsuche" (bring me a ...).
 Everything the car says is German (Piper voice "de_DE-thorsten-medium").
 Safety in every driving mode: stop at a table edge and for obstacles, and say "Gestoppt, <Grund>".
 """
@@ -15,10 +16,12 @@ import tempfile
 import threading
 import time
 
+import vision
+
 VOICE = "de_DE-thorsten-medium"
 SONG_DIR = "/home/picaradm/songs"         # put .mp3/.wav files here for the singing mode
 REVERSE_SPEED = 10                       # reversing is always very slow (slowest reliable speed)
-COMMANDS = ["links", "rechts", "geradeaus", "rückwärts", "zurück", "stopp", "halt", "ja", "nein"]
+COMMANDS = ["links", "rechts", "geradeaus", "rückwärts", "zurück", "stopp", "halt", "ja", "nein", "weiter"]
 
 px = None          # set by init()
 Vilib = None
@@ -173,6 +176,18 @@ def start(mode):
         say("Personen folgen. Ich suche ein Gesicht.")
         _set_status("suche ein Gesicht")
         px.set_cam_tilt_angle(15)
+    elif mode == "identify":
+        vision.enable()
+        say("Was ist das? Zeig mir Sachen, ich sage dir, was ich sehe.")
+        _set_status("schaue")
+        _state.update(said_at={}, history=[])
+    elif mode == "treasure":
+        vision.enable()
+        listening.set()
+        say("Schatzsuche! Ich nenne dir einen Gegenstand. Bring ihn mir und halte ihn vor meine Kamera. "
+            "Sag weiter, wenn du ihn nicht findest.")
+        _state.update(round=0, points=0, target=None, history=[], wrong_said=set(), next_at=time.time() + 9)
+        _set_status("Schatzsuche startet")
     elif mode == "object":
         listening.set()
         say("Objekt folgen. Halte das Objekt nah vor die Kamera.")
@@ -189,6 +204,8 @@ def stop():
         Vilib.face_detect_switch(False)
     if _mode == "object":
         Vilib.color_detect("close")
+    if _mode in ("identify", "treasure"):
+        vision.enable(False)
     if _mode == "sing":
         _state["stop_song"] = True
         subprocess.run(["pkill", "-f", "picarx-song"], check=False)
@@ -202,7 +219,8 @@ def stop():
 
 def step(distance, grayscale):
     """One pass of the active mode; called many times per second by the main loop."""
-    {"voice": _voice, "random": _random, "person": _person, "object": _object}.get(_mode, lambda *a: None)(distance, grayscale)
+    {"voice": _voice, "random": _random, "person": _person, "object": _object,
+     "identify": _identify, "treasure": _treasure}.get(_mode, lambda *a: None)(distance, grayscale)
 
 
 # --- voice control
@@ -436,6 +454,103 @@ def _sing():
             _set_status("fertig gesungen")
 
 
+# --- object recognition: "Was ist das?" and the game "Schatzsuche"
+def objects():
+    """What the camera recognises right now, for the boxes on the website."""
+    return vision.results() if _mode in ("identify", "treasure") else []
+
+
+def _steady(history, seen_now, needed=2):
+    """Names seen in at least `needed` of the last 3 checks: ignores one-frame mistakes."""
+    history.append(seen_now)
+    del history[:-3]
+    return {n for n in set().union(*history) if sum(n in h for h in history) >= needed}
+
+
+def _join(phrases):
+    return phrases[0] if len(phrases) == 1 else ", ".join(phrases[:-1]) + " und " + phrases[-1]
+
+
+def _identify(distance, grayscale):
+    now = time.time()
+    if now - _state.get("checked", 0) < 0.4:
+        return
+    _state["checked"] = now
+    found = vision.results()
+    _set_status(", ".join(f"{o['short']} {round(o['score'] * 100)} %" for o in found) or "schaue")
+    steady = _steady(_state["history"], {o["name"] for o in found})
+    new = [n for n in steady if now - _state["said_at"].get(n, 0) > 20]
+    if new and not speaking.is_set() and _speech.empty():
+        for n in new:
+            _state["said_at"][n] = now
+        say("Ich sehe " + _join([vision.GERMAN[n][0] for n in new[:3]]) + ".")
+
+
+TREASURES = ["bottle", "cup", "book", "cell phone", "banana", "apple", "orange", "teddy bear", "scissors",
+             "remote", "spoon", "toothbrush", "backpack", "sports ball", "bowl", "keyboard", "mouse", "clock"]
+ROUNDS = 5
+ROUND_SECONDS = 60
+
+
+def _fanfare():
+    subprocess.run(["play", "-q", "-n", "synth", "0.15", "triangle", "523", ":", "synth", "0.15", "triangle", "659",
+                    ":", "synth", "0.15", "triangle", "784", ":", "synth", "0.5", "triangle", "1047",
+                    "vol", "0.4"], check=False)
+
+
+def _treasure(distance, grayscale):
+    now = time.time()
+    st = _state
+    busy = speaking.is_set() or not _speech.empty()
+    if st["target"] is None:                                   # between rounds
+        if now < st["next_at"] or busy:
+            return
+        if st["round"] >= ROUNDS:
+            if not st.get("finished"):
+                st["finished"] = True
+                threading.Thread(target=_fanfare, daemon=True).start()
+                say(f"Spiel vorbei! Du hast {st['points']} von {ROUNDS} Punkten. "
+                    + ("Du bist ein Schatzsucher-Profi!" if st["points"] >= 4 else "Super gespielt!"))
+                _set_status(f"Spiel vorbei: {st['points']} von {ROUNDS} Punkten")
+            return
+        st["round"] += 1
+        used = st.setdefault("used", set())
+        st["target"] = random.choice([t for t in TREASURES if t not in used])
+        used.add(st["target"])
+        st["until"] = now + ROUND_SECONDS + 4
+        st["history"].clear()
+        st["wrong_said"] = set()
+        _clear_heard()
+        say(f"Runde {st['round']}. Bring mir {vision.GERMAN[st['target']][0]}!")
+        return
+    target_de = vision.GERMAN[st["target"]]
+    left = max(0, int(st["until"] - now))
+    _set_status(f"Runde {st['round']}/{ROUNDS}: bring mir {target_de[0]} · {left} s · {st['points']} Punkte")
+    word = heard()
+    if word in ("weiter", "ja"):                               # "ja" = the website button
+        say("Okay, nächster Gegenstand.")
+        st.update(target=None, next_at=now + 1)
+        return
+    if now > st["until"]:
+        say(f"Die Zeit ist um. Das war {target_de[0]}.")
+        st.update(target=None, next_at=now + 1)
+        return
+    if now - st.get("checked", 0) < 0.4:
+        return
+    st["checked"] = now
+    steady = _steady(st["history"], {o["name"] for o in vision.results()})
+    if st["target"] in steady:
+        st["points"] += 1
+        threading.Thread(target=_fanfare, daemon=True).start()
+        say(f"Super! Das ist {target_de[0]}. Ein Punkt für dich!")
+        st.update(target=None, next_at=now + 2)
+        return
+    wrong = [n for n in steady if n in TREASURES and n not in st["wrong_said"]]
+    if wrong and not busy:
+        st["wrong_said"].add(wrong[0])
+        say(f"Hmm, das ist {vision.GERMAN[wrong[0]][0]}. Ich suche {target_de[0]}.")
+
+
 def camera_can_wait():
     """True while a song is playing: singing doesn't need the camera, so a camera restart can wait."""
     t = _state.get("thread") if _mode == "sing" else None
@@ -446,6 +561,7 @@ def init(picarx, vilib):
     """Start the speaker and listener threads. Call once from app_control.py."""
     global px, Vilib
     px, Vilib = picarx, vilib
+    vision.init(lambda: Vilib.img)
     threading.Thread(target=_speaker, daemon=True).start()
     threading.Thread(target=_listener, daemon=True).start()
     threading.Thread(target=_robot_song_wav, daemon=True).start()   # build the song now, not when asked

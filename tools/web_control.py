@@ -26,8 +26,8 @@ CERT, KEY = os.path.join(CERT_DIR, "cert.pem"), os.path.join(CERT_DIR, "key.pem"
 BATTERY_FULL, BATTERY_EMPTY = 8.4, 6.4
 BATTERY_LOW, BATTERY_CRITICAL = 7.0, 6.6
 
-MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing")
-EXTRA_MODES = ("voice", "person", "object", "random", "sing")   # run by tools/modes.py
+MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing", "identify", "treasure")
+EXTRA_MODES = ("voice", "person", "object", "random", "sing", "identify", "treasure")   # run by tools/modes.py
 
 _lock = threading.Lock()
 _state = {

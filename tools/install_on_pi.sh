@@ -29,6 +29,9 @@ echo ">>> sunfounder-controller (phone app remote control)"
 [ -d sunfounder-controller ] || git clone https://github.com/sunfounder/sunfounder-controller.git --depth 1
 (cd sunfounder-controller && sudo pip3 install . --break-system-packages)
 
+echo ">>> LiteRT (TensorFlow Lite) for object recognition (tools/vision.py)"
+sudo pip3 install ai-edge-litert --break-system-packages
+
 echo ">>> Sound (answer y to the questions)"
 (cd robot-hat && sudo bash i2samp.sh)
 

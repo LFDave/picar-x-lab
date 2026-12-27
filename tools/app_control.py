@@ -313,7 +313,8 @@ def main():
             active_extra = extra
         if web.take_confirm():
             modes.confirm()
-        web.set_telemetry(distance=distance, grayscale=grayscale_data, speed=speed, status=modes.status())
+        web.set_telemetry(distance=distance, grayscale=grayscale_data, speed=speed, status=modes.status(),
+                          objects=modes.objects())
         if extra:
             modes.step(distance, grayscale_data)
             time.sleep(0.01)                   # leave CPU for the camera and face/colour detection
