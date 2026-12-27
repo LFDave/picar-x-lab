@@ -76,6 +76,9 @@ def _listener():
     grammar = json.dumps(COMMANDS + ["[unk]"], ensure_ascii=False)
     rec = vosk.KaldiRecognizer(vosk.Model(str(stt.get_model_path("de"))), rate, grammar)
     audio = queue.Queue()
+    import numpy as np
+    peak, last_report = 0, time.time()
+    print(f"listener ready ({rate} Hz)", flush=True)
     with sd.RawInputStream(samplerate=rate, blocksize=4000, dtype="int16", channels=1,
                            callback=lambda data, *_: audio.put(bytes(data))):
         while True:
@@ -83,6 +86,10 @@ def _listener():
             if not listening.is_set() or speaking.is_set():
                 rec.Reset()
                 continue
+            peak = max(peak, int(np.abs(np.frombuffer(data, np.int16)).max()))
+            if time.time() - last_report > 3:
+                print(f"listening, mic peak level {peak}", flush=True)
+                peak, last_report = 0, time.time()
             if rec.AcceptWaveform(data):
                 text = json.loads(rec.Result()).get("text", "")
                 if text:
