@@ -4,7 +4,8 @@ Hardware: SunFounder PiCar-X v2.0 with a Raspberry Pi 5.
 Plan: Raspberry Pi OS + Python first, so we can test and calibrate everything safely.
 EzBlock (block coding) is optional later, on the same SD card (re-imaged).
 
-More background (pin map, install quirks, sources): [docs/findings.md](docs/findings.md)
+How everything connects (diagram, Wi-Fi, remote control vs. programming, AI): [docs/how-it-works.md](docs/how-it-works.md)  
+More background (pin map, install quirks, resources): [docs/findings.md](docs/findings.md)
 
 ---
 
@@ -131,7 +132,8 @@ EzBlock needs its **own SD-card image** ("Raspberry Pi OS with EzBlock pre-insta
 - Pi 5: SunFounder's PiCar-X docs still say EzBlock doesn't support the Pi 5, but EzBlock's own release notes
   (ezblock.cc/download/v31.html, Nov 2024) say "Compatible with Raspberry Pi 5" (Bookworm-based). It works but is newer, so expect rough edges.
 - Flash: download the image zip from ezblock.cc/download/v31.html, then in Imager pick **Use Custom** and choose the file.
-  SunFounder recommends **Imager v1.9.6** for this, because Imager 2.x can't set Wi-Fi on custom images. Or skip Wi-Fi in Imager and set it in the app.
+  SunFounder recommends **Imager v1.9.6** for this, because Imager 2.x couldn't set Wi-Fi on custom images. The EzBlock release notes
+  (2026-06-02) now say "Fix Wi-Fi connection", so Imager 2.x may work; if Wi-Fi fails, use 1.9.6 or set Wi-Fi in the app.
 - App: **EzBlock Studio** for iOS/Android, or the web version at ezblock.cc/ezblock-studio.
 - Connect: power the car, wait for the boot sound, connect over Bluetooth (device `ezb-Raspberry`), enter Wi-Fi, pick the product, give it a name.
 - Calibrate in the app (Settings, then Calibrate) for the camera and the front wheels.

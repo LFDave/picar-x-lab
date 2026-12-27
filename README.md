@@ -28,6 +28,11 @@ To stop a program that keeps running, press **Ctrl + C**.
 
 Each mission has a **TRY THIS** idea at the top. Change something, run it again, see what happens!
 
+## How does it work?
+
+See the picture in [docs/how-it-works.md](docs/how-it-works.md): which part is the brain, the muscles and the memory,
+and the difference between *driving* the car and *programming* it.
+
 ## Robot rules
 
 1. Start slow: speed 30 or less until you know what your code does.

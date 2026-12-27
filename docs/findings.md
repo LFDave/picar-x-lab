@@ -48,13 +48,19 @@ Each item says where it comes from, so it can be checked again later.
 - **Pi 5 support is contradictory:** the PiCar-X v2.0 docs say EzBlock does not support the Pi 5, but EzBlock's
   release notes (ezblock.cc/download/v31.html, entry 2024-11-18) say "Compatible with Raspberry Pi 5" and Bookworm.
   The notes file is named `release_notes_Beta2.txt`, so treat it as beta.
-- Flash with Imager **v1.9.6** ("Use Custom" + the downloaded image). SunFounder says Imager 2.x can't set Wi-Fi on custom images.
+- Download page: https://ezblock.cc/download/v31.html ("Raspberry Pi OS with Ezblock Pre-installed" + release notes).
+- Flash with Imager **v1.9.6** ("Use Custom" + the downloaded image). SunFounder's install page says Imager 2.x can't set Wi-Fi on custom images.
   Alternative: skip Wi-Fi in Imager and set it in the app.
+- **Wi-Fi fix:** the EzBlock release notes have a newer entry (2026-06-02) "Fix Wi-Fi connection". So the current image
+  may no longer need the Imager 1.9.6 workaround. Not tested yet; if Wi-Fi from Imager 2.x fails, fall back to 1.9.6 or set Wi-Fi in the app.
 - EzBlock Studio: iOS App Store, Google Play / APK, or web at ezblock.cc/ezblock-studio. No native Windows/macOS app.
 - Connection: Bluetooth from the app, device name `ezb-Raspberry`; then Wi-Fi, product choice, a name; then calibrate
   in the app (Settings > Calibrate: pan/tilt and front wheels).
 
-## Sources
+## Resources
+
+See also [how-it-works.md](how-it-works.md) for the architecture diagram.
+
 
 - https://docs.sunfounder.com/projects/picar-x-v20/de/latest/_shared/pi_start/install_os_trixie.html
 - https://docs.sunfounder.com/projects/picar-x-v20/en/latest/python/install_all_modules.html
@@ -63,5 +69,7 @@ Each item says where it comes from, so it can be checked again later.
 - https://docs.sunfounder.com/projects/picar-x-v20/en/latest/ezblock/quick_guide_on_ezblock.html
 - https://docs.sunfounder.com/projects/pi-crawler/en/latest/ezblock/quick_guide_on_ezblock.html
 - https://docs.sunfounder.com/projects/ezblock3/en/latest/quick_guide_3.2/install_ezblock_os.html
-- https://ezblock.cc/download/v31.html
+- https://ezblock.cc/download/v31.html: EzBlock OS v3.1 download (Pi 5 compatible, beta) and release notes
+- https://ezblock.cc/ezblock-studio: EzBlock Studio in the browser
+- https://docs.sunfounder.com/projects/ezblock3/en/latest/: EzBlock 3 docs
 - https://github.com/sunfounder/picar-x (branch 2.1.x)
