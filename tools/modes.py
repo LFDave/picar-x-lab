@@ -364,16 +364,26 @@ ENTCHEN = [
     ("Schwänz", 62, 1), ("chen", 62, 1), ("in", 62, 1), ("die", 62, 1), ("Höh", 60, 4),
 ]
 BEAT = 0.42
+# more verses, same melody (one syllable per note)
+VERSES = [
+    [syl for syl, _, _ in ENTCHEN],
+    "Al le mei ne Täub chen gur ren auf dem Dach gur ren auf dem Dach "
+    "fliegt eins in die Lüf te flie gen al le nach".split(),
+    "Al le mei ne Hühn chen schar ren in dem Stroh schar ren in dem Stroh "
+    "fin det eins ein Körn chen sind sie al le froh".split(),
+]
+assert all(len(v) == len(ENTCHEN) for v in VERSES)
 
 
 def _robot_song_wav():
     """Build the robot song once: each syllable spoken by espeak at the note's pitch over a soft tone."""
-    out = "/tmp/picarx-song-entchen.wav"
+    out = "/tmp/picarx-song-entchen-3.wav"
     if os.path.exists(out):
         return out
     tmp = tempfile.mkdtemp()
     parts = []
-    for i, (syl, note, beats) in enumerate(ENTCHEN):
+    notes = [(syl, note, beats) for verse in VERSES for syl, (_, note, beats) in zip(verse, ENTCHEN)]
+    for i, (syl, note, beats) in enumerate(notes):
         dur = beats * BEAT
         freq = 440 * 2 ** ((note - 69) / 12)
         voice = f"{tmp}/v{i}.wav"
@@ -393,12 +403,11 @@ def _robot_song_wav():
 
 
 def _dance(stop_flag):
-    """Wiggle the head and wheels while singing."""
+    """Wiggle the front wheels while singing. The camera head stays still: moving it makes the camera
+    cable lose contact (see docs/findings.md), which freezes the camera picture."""
     n = 0
     while not stop_flag():
-        px.set_cam_pan_angle(25 if n % 2 else -25)
         px.set_dir_servo_angle(15 if n % 2 else -15)
-        px.set_cam_tilt_angle(10 if n % 4 < 2 else -5)
         n += 1
         time.sleep(BEAT * 2)
 
@@ -439,3 +448,4 @@ def init(picarx, vilib):
     px, Vilib = picarx, vilib
     threading.Thread(target=_speaker, daemon=True).start()
     threading.Thread(target=_listener, daemon=True).start()
+    threading.Thread(target=_robot_song_wav, daemon=True).start()   # build the song now, not when asked

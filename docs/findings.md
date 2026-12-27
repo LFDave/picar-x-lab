@@ -145,3 +145,14 @@ See also [how-it-works.md](how-it-works.md) for the architecture diagram.
 - https://ezblock.cc/ezblock-studio: EzBlock Studio in the browser
 - https://docs.sunfounder.com/projects/ezblock3/en/latest/: EzBlock 3 docs
 - https://github.com/sunfounder/picar-x (branch 2.1.x)
+
+## Camera freezes when the head moves (2026-12-27)
+
+- Symptom: "Camera frontend has timed out!" in the `picarx-app` log, then the camera watchdog restarts the program
+  (website shows "keine Verbindung" for about 30 s). Singing stopped after the first verse because of this.
+- Test: moving only the camera head (pan ±25°, tilt -5..10°, like the dance) for 17 s froze the camera.
+  Moving only the steering servo for 18 s did not. So it's not power: the camera ribbon cable loses contact
+  when the head turns (loose connector at the camera or the Pi, or the cable is too tight through the head).
+- Workaround in software: the singing dance keeps the head still, and the watchdog waits until a song ends.
+- Real fix: reseat the cable at both ends (contacts facing the right way, latch fully closed) and route it with
+  enough slack for the head to turn fully left/right and up/down.
