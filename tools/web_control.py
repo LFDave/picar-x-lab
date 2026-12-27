@@ -22,6 +22,10 @@ CAMERA = "http://127.0.0.1:9000/mjpg"   # vilib's stream, passed through as /vid
 CERT_DIR = "/etc/picarx-web"
 CERT, KEY = os.path.join(CERT_DIR, "cert.pem"), os.path.join(CERT_DIR, "key.pem")
 
+# Battery: 2 Li-ion cells, 8.4 V full. Below about 6.4 V the Pi can reboot when the motors pull power.
+BATTERY_FULL, BATTERY_EMPTY = 8.4, 6.4
+BATTERY_LOW, BATTERY_CRITICAL = 7.0, 6.6
+
 MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing")
 EXTRA_MODES = ("voice", "person", "object", "random", "sing")   # run by tools/modes.py
 
@@ -33,6 +37,7 @@ _state = {
     "head": None,            # (pan, tilt) waiting to be applied
     "telemetry": {},
     "confirm": False,        # "Ja" button for object following
+    "battery": None,         # {"volts", "percent", "level": ok | low | critical}
 }
 
 
@@ -68,6 +73,37 @@ def set_telemetry(**values):
         _state["telemetry"] = values
 
 
+def _battery_watch():
+    """Read the battery every 10 s. Other threads use the same chip, so single reads are sometimes junk
+    (3 V, 85 V): take several, keep the believable ones and use the middle one."""
+    from robot_hat import utils
+    warned = None
+    while True:
+        reads = []
+        for _ in range(9):
+            try:
+                v = utils.get_battery_voltage()
+                if 5.0 < v < 9.0:
+                    reads.append(v)
+            except Exception:
+                pass
+            time.sleep(0.1)
+        if len(reads) >= 3:
+            v = sorted(reads)[len(reads) // 2]
+            pct = round(max(0, min(100, (v - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY) * 100)))
+            level = "critical" if v < BATTERY_CRITICAL else "low" if v < BATTERY_LOW else "ok"
+            with _lock:
+                _state["battery"] = {"volts": round(v, 2), "percent": pct, "level": level}
+            if level == "critical" and warned != "critical":
+                try:
+                    import modes
+                    modes.say("Mein Akku ist fast leer. Bitte lade mich auf.")
+                except Exception:
+                    pass
+            warned = level
+        time.sleep(10)
+
+
 def _clamp(v, lo, hi):
     return max(lo, min(hi, float(v)))
 
@@ -93,7 +129,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._video()
         elif self.path == "/api/status":
             with _lock:
-                self._send(200, {"mode": _state["mode"], **_state["telemetry"]})
+                self._send(200, {"mode": _state["mode"], "battery": _state["battery"], **_state["telemetry"]})
         else:
             self._send(404, {"error": "not found"})
 
@@ -155,5 +191,6 @@ def start():
         scheme = "https"
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    threading.Thread(target=_battery_watch, daemon=True).start()
     print(f"steering website on {scheme}://<car>:{PORT}")
     return server
