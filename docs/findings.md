@@ -27,7 +27,7 @@ Raspberry Pi 5 Model B Rev 1.1, 8 GB, Raspberry Pi OS Trixie 64-bit, robot-hat 2
 | Ultrasonic | follows a hand from 42 cm down to 4 cm, 0 read errors in 30 samples |
 | Grayscale | reads steady values (~[386, 432, 517] on a box); **not calibrated yet** (needs black tape) |
 | Speaker | `picarx.tts.Espeak` speaks; sound card `snd_rpi_hifiberry_dac` |
-| **Camera** | **not detected** (`rpicam-hello --list-cameras`: "No cameras available!"). Pi 5 needs the 22-pin camera cable; check cable and latches. |
+| Camera | first **not detected**; after reseating the ribbon cable at both ends it shows as `ov5647` (5 MP) in `rpicam-hello --list-cameras`, `rpicam-still` takes a sharp photo and `import vilib` works. Pi 5 needs the 22-pin camera cable. |
 
 Calibration was done over SSH without the interactive tool, with `Picarx().dir_servo_calibrate(v)`,
 `cam_pan_servo_calibrate(v)`, `cam_tilt_servo_calibrate(v)` and `motor_direction_calibrate(motor, ±1)`.

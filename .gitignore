@@ -3,3 +3,9 @@ __pycache__/
 secret.py
 .env
 *.env
+# camera output: never publish photos or videos of the home
+*.jpg
+*.jpeg
+*.png
+*.h264
+*.mp4
