@@ -25,6 +25,10 @@ echo ">>> picar-x"
 [ -d picar-x ] || git clone -b 2.1.x https://github.com/sunfounder/picar-x.git --depth 1
 (cd picar-x && sudo pip3 install . --break-system-packages)
 
+echo ">>> sunfounder-controller (phone app remote control)"
+[ -d sunfounder-controller ] || git clone https://github.com/sunfounder/sunfounder-controller.git --depth 1
+(cd sunfounder-controller && sudo pip3 install . --break-system-packages)
+
 echo ">>> Sound (answer y to the questions)"
 (cd robot-hat && sudo bash i2samp.sh)
 

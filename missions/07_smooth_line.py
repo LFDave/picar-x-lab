@@ -5,6 +5,7 @@
 # Ask a grown-up to calibrate the floor sensor first (see SETUP.md).
 #
 # Safety: stops at a table edge, when it loses the line, or after 30 seconds.
+# It also waits while something is in front of it (closer than 15 cm), then drives on.
 #
 # TRY THIS: change STEER. Too small = it misses curves. Too big = it wiggles again.
 
@@ -18,6 +19,7 @@ TAPE = [125, 147, 220]      # black tape
 SPEED = 12          # speed on straight parts
 STEER = 30          # how hard to steer when the line is fully at one side
 SMOOTH = 0.3        # 0 = jumpy steering, 0.9 = very calm (but slow to react)
+OBSTACLE_CM = 15    # wait if something is closer than this
 MAX_SECONDS = 30
 DEBUG = False       # True = print the numbers while driving
 
@@ -37,6 +39,7 @@ px.set_cam_tilt_angle(-35)       # look down at the line
 
 start = time.time()
 last_seen_line = time.time()
+last_check = 0.0
 angle = 0.0
 position = 0.0
 
@@ -48,6 +51,18 @@ try:
         if px.get_cliff_status(values):
             print("Edge! Stopping.")
             break
+
+        # Something in front of us? Wait until it's gone.
+        if time.time() - last_check > 0.1:      # measure 10 times per second
+            last_check = time.time()
+            distance = px.ultrasonic.read(1)    # 1 quick try (get_distance() tries 10x, too slow)
+            if 0 < distance < OBSTACLE_CM:
+                px.stop()
+                print("Obstacle! Waiting...")
+                while 0 < px.ultrasonic.read(1) < OBSTACLE_CM:
+                    time.sleep(0.1)
+                print("Free again, go!")
+                last_seen_line = time.time()    # waiting doesn't count as losing the line
 
         left, middle, right = darkness(values)
         total = left + middle + right

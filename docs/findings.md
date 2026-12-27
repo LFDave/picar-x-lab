@@ -58,6 +58,17 @@ They write `/opt/picar-x/picar-x.conf`, which is created on the first `Picarx()`
 - Recording runs: `rpicam-still -n -t 20000 --timelapse 500 --width 640 --height 480 -o /tmp/run/f%03d.jpg` in the
   background while the mission runs; photos go to `runs/` on the laptop, which git ignores.
 
+## Obstacle stop and phone app (2026-12-27)
+
+- `px.get_distance()` calls `Ultrasonic.read(times=10)`; each try waits up to 0.03 s for an echo, so with nothing in
+  range one call can block for roughly 0.6 s. With an object in range a reading took 6-7 ms on the car. Inside driving
+  loops use `px.ultrasonic.read(1)`. Missions 6 and 7 check 10x per second and wait while something is closer than 15 cm.
+- `12.app_control.py` needs `sunfounder_controller`, which "Install All the Modules" doesn't install. It's in
+  `tools/install_on_pi.sh` now (github.com/sunfounder/sunfounder-controller, `pip3 install . --break-system-packages`).
+- SunFounder Controller app on Android: the **PiCar-X preset is hidden off to the right** of a sideways-scrolling list
+  (Blank, GalaxyRVR, Pico 4WD Car v2, Zeus Car, PiDog, Dual Stick, Single Stick, ...). With it, `12.app_control.py`
+  connected and drove the car; camera stream at `http://<car>:9000/mjpg`.
+
 ## Install notes (Raspberry Pi OS Trixie, 64-bit)
 
 - The user created in Imager **needs a password for sudo** on Trixie. We added `/etc/sudoers.d/010_picaradm-nopasswd`

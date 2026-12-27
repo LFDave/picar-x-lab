@@ -15,6 +15,9 @@ sudo python3 missions/01_hello_car.py
 
 To stop a program that keeps running, press **Ctrl + C**.
 
+From the laptop it's even quicker: in the `picar-x-lab` folder type `tools/run.sh 1` (or 2, 3, ...).
+It sends the mission as you just changed it to the car and runs it.
+
 ## Missions
 
 | # | File | What you learn |

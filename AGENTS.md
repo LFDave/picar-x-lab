@@ -18,6 +18,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [BACKLOG.md](BACKLOG.md) | Planned improvements to the setup | parent, agents |
 | [docs/findings.md](docs/findings.md) | Verified facts: pin map, install quirks, zeroing risk, EzBlock Pi 5 status, sources | parent, agents |
 | [tools/install_on_pi.sh](tools/install_on_pi.sh) | One-shot install of robot-hat, vilib, picar-x, I2C, sound | run once on the Pi |
+| [tools/run.sh](tools/run.sh) | Run a mission on the car from the laptop without committing (`tools/run.sh 7`) | parent, kid |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
 | [missions/01_hello_car.py](missions/01_hello_car.py) | Drive forward and stop; change numbers | kid, lesson 1 |
 | [missions/02_wiggle.py](missions/02_wiggle.py) | Steering and camera pan/tilt | kid, lesson 2 |
@@ -56,7 +57,8 @@ px = Picarx()
 px.forward(speed); px.backward(speed); px.stop()   # speed 0..100
 px.set_dir_servo_angle(a)                         # steering
 px.set_cam_pan_angle(a); px.set_cam_tilt_angle(a) # camera head
-px.get_distance()                                 # cm, negative = no reading
+px.get_distance()                                 # cm, negative = no reading; retries 10x, can block ~0.6 s
+px.ultrasonic.read(1)                             # single quick reading (max ~60 ms), use inside driving loops
 gs = px.get_grayscale_data()                      # [left, middle, right]
 px.get_line_status(gs)                            # [L, M, R]: 1 = black line, 0 = light floor
 px.get_cliff_status(gs)                           # True = no floor (edge)

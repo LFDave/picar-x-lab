@@ -117,14 +117,29 @@ cd ~/picar-x/example && sudo python3 3.keyboard_control.py
 | Ultrasonic always -1 / -2 | check the 4-wire cable to D2/D3 |
 | No sound | run `sudo bash ~/robot-hat/i2samp.sh` again and reboot |
 
-## 7. Your kid's workflow
+## 7. Drive it with the phone (SunFounder Controller app)
 
-- **Easiest:** VS Code on your computer with the *Remote - SSH* extension: connect to `pi@picarx.local`,
+1. Install **SunFounder Controller** (Google Play / App Store). Phone and car on the same Wi-Fi.
+2. On the car (or from the laptop): `ssh -t picarx 'cd ~/picar-x/example && sudo python3 12.app_control.py'`
+   and leave it running. Camera stream: `http://picarx.local:9000/mjpg`.
+3. In the app: create a controller and pick the **PiCar-X** preset. On Android the preset list **scrolls sideways**:
+   PiCar-X is off to the right, past Blank, GalaxyRVR, Pico 4WD, Zeus Car, PiDog, Dual Stick and Single Stick.
+4. Connect, choose the car (or enter its IP), tap **Run**. Left stick drives, right stick moves the camera head;
+   switches turn on obstacle avoidance, line following, colour/face/object recognition.
+5. Stop with Ctrl+C. Only one program can use the motors: stop the app control before running a mission.
+
+Put the car on the floor before driving with the app, not on a table.
+
+## 8. Your kid's workflow
+
+- **Quickest:** edit a mission on the laptop, then run it on the car with `tools/run.sh 7` (number or name).
+  It copies the file as it is (no commit needed) and runs it; Ctrl+C stops the program and the motors.
+- **Alternative:** VS Code on your computer with the *Remote - SSH* extension: connect to `pi@picarx.local`,
   open `~/picar-x-lab`, edit a mission, run it in the terminal with `sudo python3 missions/01_hello_car.py`.
 - **Without a computer:** the Pi desktop (HDMI monitor + keyboard), Thonny editor. Note `sudo` is needed for the hardware.
 - Save work to GitHub from the Pi: `git add . && git commit -m "my square" && git push`.
 
-## 8. Later, optional: EzBlock (block coding)
+## 9. Later, optional: EzBlock (block coding)
 
 EzBlock needs its **own SD-card image** ("Raspberry Pi OS with EzBlock pre-installed"), so it replaces this setup.
 **Push the kid's work to GitHub first**, or use a second microSD card.

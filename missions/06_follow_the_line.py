@@ -4,6 +4,7 @@
 # Ask a grown-up to calibrate the floor sensor first (see SETUP.md).
 #
 # Safety: the car stops at a table edge, when it loses the line, or after 30 seconds.
+# It also waits while something is in front of it (closer than 15 cm), then drives on.
 #
 # TRY THIS: change SPEED, TURN or GENTLE. What happens on the curves?
 
@@ -13,6 +14,7 @@ from picarx import Picarx
 SPEED = 10        # slow! try 15 or 20 once it works
 TURN = 30         # steer this much when only an outer sensor sees the line (0 to 30)
 GENTLE = 12       # steer this little when the line is between two sensors
+OBSTACLE_CM = 15  # wait if something is closer than this
 MAX_SECONDS = 30  # stop after this many seconds
 
 px = Picarx()
@@ -21,6 +23,7 @@ px.set_cam_tilt_angle(-35)   # look down at the line
 
 start = time.time()
 last_seen_line = time.time()
+last_check = 0.0
 last_side = "middle"   # where did we see the line last?
 
 try:
@@ -31,6 +34,18 @@ try:
         if px.get_cliff_status(floor):
             print("Edge! Stopping.")
             break
+
+        # Something in front of us? Wait until it's gone.
+        if time.time() - last_check > 0.1:      # measure 10 times per second
+            last_check = time.time()
+            distance = px.ultrasonic.read(1)    # 1 quick try (get_distance() tries 10x, too slow)
+            if 0 < distance < OBSTACLE_CM:
+                px.stop()
+                print("Obstacle! Waiting...")
+                while 0 < px.ultrasonic.read(1) < OBSTACLE_CM:
+                    time.sleep(0.1)
+                print("Free again, go!")
+                last_seen_line = time.time()    # waiting doesn't count as losing the line
 
         # 2. Where is the line? 1 = black line, 0 = light floor   [left, middle, right]
         left, middle, right = px.get_line_status(floor)
