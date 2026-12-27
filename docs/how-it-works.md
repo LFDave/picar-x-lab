@@ -3,65 +3,65 @@
 ## The big picture
 
 ```mermaid
-flowchart LR
-    subgraph CAR["a) Car / hardware"]
-        direction TB
-        BAT["Battery<br/>(power switch, USB-C charge)"]
-        HAT["Robot HAT<br/>(the car's 'nervous system')"]
-        SERVOS["3 servos<br/>P0 pan · P1 tilt · P2 steering"]
-        MOTORS["2 rear motors<br/>(driving)"]
-        SENS["Sensors<br/>ultrasonic 'eyes' · grayscale floor sensor"]
+flowchart TB
+    subgraph NET["e) Home Wi-Fi + Internet"]
+        direction LR
+        PHONE["Phone / tablet<br/>SunFounder Controller<br/>or EzBlock Studio"]
+        WIFI(("Wi-Fi<br/>router"))
+        GH["GitHub<br/>picar-x-lab"]
+        PKG["apt / pip / git<br/>installs + updates"]
+        AI["Cloud AI (optional)<br/>OpenAI, Gemini, …"]
+    end
+
+    subgraph LAPTOP["d) Laptop (staging)"]
+        direction LR
+        IMG["Raspberry Pi Imager<br/>writes the card, once"]
+        ED["VS Code Remote-SSH<br/>or terminal"]
+    end
+
+    subgraph SD["c) microSD card (the 'disk')"]
+        direction LR
+        OS["Raspberry Pi OS 64-bit<br/>or EzBlock OS"]
+        CODE["~/picar-x-lab<br/>~/picar-x/example"]
+        CONF["picar-x.conf<br/>calibration"]
+    end
+
+    subgraph PI["b) Raspberry Pi 5 (the 'brain')"]
+        direction LR
+        PROG["Your program<br/>sudo python3 missions/…"]
+        LIB["picarx · robot-hat · vilib<br/>SunFounder libraries"]
+        PROG --> LIB
+    end
+
+    subgraph CAR["a) Car / hardware (body, muscles, senses)"]
+        direction LR
+        BAT["Battery<br/>power switch"]
+        HAT["Robot HAT"]
+        SERVOS["3 servos<br/>pan · tilt · steering"]
+        MOTORS["2 rear motors"]
+        SENS["Ultrasonic +<br/>grayscale sensors"]
         CAM["Camera"]
-        SPK["Speaker (on the HAT)<br/>USB mic (optional)"]
+        SPK["Speaker"]
         BAT --> HAT
         HAT --> SERVOS
         HAT --> MOTORS
         SENS --> HAT
+        HAT --> SPK
     end
-
-    subgraph PI["b) Raspberry Pi 5 (the 'brain')"]
-        direction TB
-        PROG["Your program<br/>sudo python3 missions/…"]
-        LIB["picarx · robot-hat · vilib<br/>(SunFounder libraries)"]
-        PROG --> LIB
-    end
-
-    subgraph SD["c) microSD card (the 'disk')"]
-        direction TB
-        OS["Raspberry Pi OS 64-bit<br/>— or EzBlock OS (swap the card!)"]
-        CODE["~/picar-x-lab (this repo)<br/>~/picar-x/example (SunFounder demos)"]
-        CONF["/opt/picar-x/picar-x.conf<br/>(calibration)"]
-    end
-
-    subgraph LAPTOP["d) Laptop (staging)"]
-        direction TB
-        IMG["Raspberry Pi Imager<br/>(writes the card, once)"]
-        ED["VS Code Remote-SSH / terminal<br/>(edit + run code on the Pi)"]
-    end
-
-    subgraph NET["e) Home Wi-Fi + Internet"]
-        direction TB
-        WIFI(("Wi-Fi router"))
-        GH["GitHub<br/>LFDave/picar-x-lab"]
-        PKG["apt / pip / git<br/>(installs + updates)"]
-        AI["Cloud AI (optional)<br/>OpenAI, Gemini, …"]
-        PHONE["Phone / tablet<br/>SunFounder Controller or EzBlock Studio"]
-    end
-
-    LIB -- "I2C + GPIO pins<br/>(on the Pi's header)" --> HAT
-    CAM -- "camera ribbon" --> PI
-    SPK -- "I2S sound · USB" --> PI
-    BAT -. "powers via HAT" .-> PI
-    SD -- "boots from" --> PI
-    IMG -- "card reader" --> SD
 
     ED -- "SSH" --> WIFI
-    WIFI -- "picarx.local" --> PI
-    PI -- "git pull / push" --> GH
-    LAPTOP -- "git push / pull" --> GH
-    PI --> PKG
-    PI -. "API calls" .-> AI
-    PHONE -- "Wi-Fi (control + video)<br/>Bluetooth (EzBlock setup)" --> PI
+    PHONE -- "control + video" --> WIFI
+    WIFI -- "picarx.local" --> PROG
+    PROG -. "git pull / push" .-> GH
+    ED -. "git push / pull" .-> GH
+    LIB -. "updates" .-> PKG
+    PROG -. "API calls" .-> AI
+    IMG -- "card reader" --> OS
+    OS -- "boots" --> PROG
+    CODE --> PROG
+    CONF --> LIB
+    LIB -- "I2C + GPIO" --> HAT
+    CAM -- "ribbon cable" --> LIB
 ```
 
 **In one sentence:** the laptop writes the card and is the keyboard for the Pi, the Pi runs the program,
