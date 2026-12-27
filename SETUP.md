@@ -42,7 +42,7 @@ EzBlock (block coding) is optional later, on the same SD card (re-imaged).
 ## 3. Install the PiCar-X software (on the Pi, over SSH)
 
 ```bash
-git clone https://github.com/<your-account>/picar-x-lab.git
+git clone https://github.com/LFDave/picar-x-lab.git
 cd picar-x-lab
 bash tools/install_on_pi.sh
 sudo reboot
