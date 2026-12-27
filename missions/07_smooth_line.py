@@ -12,7 +12,7 @@
 import time
 from picarx import Picarx
 from picarx import utils
-from picarx.tts import Espeak
+from picarx.tts import Piper
 
 # Sensor numbers measured on our table and tape: [left, middle, right]
 TABLE = [1026, 792, 1442]   # light floor
@@ -37,7 +37,8 @@ def darkness(values):
 
 px = Picarx()
 utils.enable_speaker()
-tts = Espeak()       # lets the car talk
+tts = Piper()        # lets the car talk (German voice)
+tts.set_model("de_DE-thorsten-medium")
 time.sleep(1)                    # let the car wake up
 px.set_cam_tilt_angle(-35)       # look down at the line
 
@@ -55,7 +56,7 @@ try:
         if px.get_cliff_status(values):
             px.stop()
             print("Edge! Stopping.")
-            tts.say("stopped, edge found")
+            tts.say("Gestoppt, Kante erkannt")
             break
 
         # Something in front of us? Wait until it's gone.
@@ -65,7 +66,7 @@ try:
             if 0 < distance < OBSTACLE_CM:
                 px.stop()
                 print(f"Obstacle at {distance:.0f} cm! Waiting...")
-                tts.say("stopped, obstacle found")
+                tts.say("Gestoppt, Hindernis erkannt")
                 while 0 < px.ultrasonic.read(1) < OBSTACLE_CM and time.time() - start < MAX_SECONDS:
                     time.sleep(0.1)
                 print("Free again, go!")

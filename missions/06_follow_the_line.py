@@ -11,7 +11,7 @@
 import time
 from picarx import Picarx
 from picarx import utils
-from picarx.tts import Espeak
+from picarx.tts import Piper
 
 SPEED = 10        # slow! try 15 or 20 once it works
 TURN = 30         # steer this much when only an outer sensor sees the line (0 to 30)
@@ -21,7 +21,8 @@ MAX_SECONDS = 30  # stop after this many seconds
 
 px = Picarx()
 utils.enable_speaker()
-tts = Espeak()       # lets the car talk
+tts = Piper()        # lets the car talk (German voice)
+tts.set_model("de_DE-thorsten-medium")
 time.sleep(1)     # let the car wake up
 px.set_cam_tilt_angle(-35)   # look down at the line
 
@@ -38,7 +39,7 @@ try:
         if px.get_cliff_status(floor):
             px.stop()
             print("Edge! Stopping.")
-            tts.say("stopped, edge found")
+            tts.say("Gestoppt, Kante erkannt")
             break
 
         # Something in front of us? Wait until it's gone.
@@ -48,7 +49,7 @@ try:
             if 0 < distance < OBSTACLE_CM:
                 px.stop()
                 print(f"Obstacle at {distance:.0f} cm! Waiting...")
-                tts.say("stopped, obstacle found")
+                tts.say("Gestoppt, Hindernis erkannt")
                 while 0 < px.ultrasonic.read(1) < OBSTACLE_CM and time.time() - start < MAX_SECONDS:
                     time.sleep(0.1)
                 print("Free again, go!")

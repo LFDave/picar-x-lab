@@ -22,6 +22,9 @@ CAMERA = "http://127.0.0.1:9000/mjpg"   # vilib's stream, passed through as /vid
 CERT_DIR = "/etc/picarx-web"
 CERT, KEY = os.path.join(CERT_DIR, "cert.pem"), os.path.join(CERT_DIR, "key.pem")
 
+MODES = ("manual", "line", "obstacle", "voice", "person", "object", "random", "sing")
+EXTRA_MODES = ("voice", "person", "object", "random", "sing")   # run by tools/modes.py
+
 _lock = threading.Lock()
 _state = {
     "mode": "manual",        # manual | line | obstacle
@@ -29,6 +32,7 @@ _state = {
     "drive_ts": 0.0,
     "head": None,            # (pan, tilt) waiting to be applied
     "telemetry": {},
+    "confirm": False,        # "Ja" button for object following
 }
 
 
@@ -50,6 +54,13 @@ def take_head():
     with _lock:
         head, _state["head"] = _state["head"], None
         return head
+
+
+def take_confirm():
+    """True once after the page's "Ja" button was pressed."""
+    with _lock:
+        c, _state["confirm"] = _state["confirm"], False
+        return c
 
 
 def set_telemetry(**values):
@@ -120,9 +131,11 @@ class _Handler(BaseHTTPRequestHandler):
                 _state["head"] = (_clamp(body.get("pan", 0), -90, 90), _clamp(body.get("tilt", 0), -35, 65))
             elif self.path == "/api/mode":
                 mode = body.get("mode")
-                if mode not in ("manual", "line", "obstacle"):
-                    return self._send(400, {"error": "mode must be manual, line or obstacle"})
+                if mode not in MODES:
+                    return self._send(400, {"error": f"mode must be one of {', '.join(MODES)}"})
                 _state["mode"] = mode
+            elif self.path == "/api/confirm":
+                _state["confirm"] = True
             elif self.path == "/api/stop":
                 _state["mode"] = "manual"
                 _state["drive"] = (0, 0)

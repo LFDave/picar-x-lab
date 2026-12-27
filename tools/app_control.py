@@ -8,6 +8,8 @@
 #     drives on once the way is clear; also stops at a table edge
 #   - distance is read with one quick try (get_distance() retries 10x and can block ~0.6 s)
 #   - steering website on port 8080 (tools/web_control.py), sharing this one Picarx with the app
+#   - extra modes from tools/modes.py (voice control, random driving, singing, person/object following),
+#     all speech in German (Piper voice de_DE-thorsten-medium)
 # Runs as the picarx-app service (tools/picarx-app.service); tools/run.sh pauses it during missions.
 
 from sunfounder_controller import SunFounderController
@@ -77,9 +79,8 @@ User = os.popen('echo ${SUDO_USER:-$LOGNAME}').readline().strip()
 UserHome = os.popen('getent passwd %s | cut -d: -f 6' %User).readline().strip()
 
 music = Music()
-from picarx.tts import Espeak
 utils.enable_speaker()
-tts = Espeak()
+import modes                                   # voice, random, singing, person and object modes (tools/modes.py)
 if os.geteuid() != 0:
     print('\033[33mPlay sound needs to be run with sudo.\033[m')
 
@@ -88,11 +89,8 @@ def horn():
     music.sound_play_threading(f'{UserHome}/picar-x/sounds/car-double-horn.wav')
 
 def say(text):
-    """Speak through the car's speaker (espeak)."""
-    try:
-        tts.say(text)
-    except Exception as e:
-        print(f"say failed: {e}")
+    """Speak through the car's speaker (German Piper voice, queued so driving doesn't wait)."""
+    modes.say(text)
 
 
 def edge_stop(grayscale):
@@ -102,7 +100,7 @@ def edge_stop(grayscale):
         px.stop()
         if not at_edge:
             at_edge = True
-            say("stopped, edge found")
+            say("Gestoppt, Kante erkannt")
         return True
     at_edge = False
     return False
@@ -115,7 +113,7 @@ def manual_obstacle_stop(distance):
         px.stop()
         if not obstacle_waiting:
             obstacle_waiting = True
-            say("stopped, obstacle found")
+            say("Gestoppt, Hindernis erkannt")
         return True
     obstacle_waiting = False
     return False
@@ -135,7 +133,7 @@ def avoid_obstacles(distance, grayscale):
     if 0 < distance < OBSTACLE_STOP_CM:
         px.stop()
         obstacle_waiting = True
-        say("stopped, obstacle found")
+        say("Gestoppt, Hindernis erkannt")
         return
     px.set_dir_servo_angle(0)
     px.forward(AVOID_OBSTACLES_SPEED)
@@ -177,7 +175,7 @@ def line_track(distance, grayscale):
         line_last_seen = time.time()          # waiting doesn't count as losing the line
         if not obstacle_waiting:
             obstacle_waiting = True
-            say("stopped, obstacle found")
+            say("Gestoppt, Hindernis erkannt")
         return
     obstacle_waiting = False
     dark = [min(1.0, max(0.0, (LINE_TABLE[i] - grayscale[i]) / (LINE_TABLE[i] - LINE_TAPE[i]))) for i in range(3)]
@@ -201,6 +199,8 @@ def main():
 
     Vilib.camera_start(vflip=False,hflip=False)
     Vilib.display(local=False, web=True)
+    modes.init(px, Vilib)
+    active_extra = None                        # which tools/modes.py mode is running
     speak = None
     last_cmd = None
     prev_j = None
@@ -278,7 +278,20 @@ def main():
         web_mode = web.get_mode()
         line_track_switch = sc.get('I') == True or web_mode == "line"
         avoid_obstacles_switch = sc.get('E') == True or web_mode == "obstacle"
-        web.set_telemetry(distance=distance, grayscale=grayscale_data, speed=speed)
+        extra = web_mode if web_mode in web.EXTRA_MODES else None
+        if extra != active_extra:
+            if extra:
+                modes.start(extra)
+            else:
+                modes.stop()
+            active_extra = extra
+        if web.take_confirm():
+            modes.confirm()
+        web.set_telemetry(distance=distance, grayscale=grayscale_data, speed=speed, status=modes.status())
+        if extra:
+            modes.step(distance, grayscale_data)
+            time.sleep(0.01)                   # leave CPU for the camera and face/colour detection
+            continue
         if line_track_switch == True:
             speed = LINE_TRACK_SPEED
             line_track(distance, grayscale_data)
