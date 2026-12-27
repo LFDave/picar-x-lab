@@ -112,10 +112,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 const $ = id => document.getElementById(id);
 const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})}).catch(() => {});
 
-// camera: same host, served through this website (/video)
+// camera: same host, passed through by this website (/video)
 const cam = $("cam");
-cam.onload = () => document.querySelector(".nocam").remove();
-cam.src = "/video";
+cam.onload = () => document.querySelector(".nocam")?.remove();
+// start the endless camera stream only after the page has loaded, or the browser shows "loading" forever
+const startCam = () => setTimeout(() => cam.src = "/video", 100);
+if (document.readyState === "complete") startCam(); else addEventListener("load", startCam);
 
 // distance scale 0..100 cm, stop zone marked
 const scale = $("scale");
