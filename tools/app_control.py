@@ -108,6 +108,19 @@ def edge_stop(grayscale):
     return False
 
 
+def manual_obstacle_stop(distance):
+    """When driving forward by hand: True (and stop, and say so once) if something is very close."""
+    global obstacle_waiting
+    if 0 < distance < LINE_OBSTACLE_CM:
+        px.stop()
+        if not obstacle_waiting:
+            obstacle_waiting = True
+            say("stopped, obstacle found")
+        return True
+    obstacle_waiting = False
+    return False
+
+
 def avoid_obstacles(distance, grayscale):
     """Drive slowly; stop at an obstacle (and say so) or a table edge; go on when clear."""
     global obstacle_waiting
@@ -280,6 +293,8 @@ def main():
             px.set_dir_servo_angle(utils.mapping(steer, -100, 100, -30, 30))
             if speed > 0 and edge_stop(grayscale_data):
                 speed = 0                              # don't drive off the table
+            elif speed > 0 and manual_obstacle_stop(distance):
+                speed = 0                              # don't drive into things
             elif speed > 0:
                 px.forward(speed)
             elif speed < 0:

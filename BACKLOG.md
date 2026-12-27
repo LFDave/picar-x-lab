@@ -9,3 +9,6 @@ Improvements to make to this setup. Newest at the bottom.
 - [x] **Auto-start app control.** Done: `picarx-app` service (`tools/install_app_service.sh`); `tools/run.sh` pauses it. Run `~/picar-x/example/12.app_control.py` as a systemd service at boot, so the kid
       only switches the car on and opens the SunFounder Controller app. Needs: a way to stop it while running own
       programs (both use the motors), e.g. `sudo systemctl stop picarx-app`, and a note in README/SETUP.
+- [ ] **HTTPS for the steering website.** `tools/web_control.py` switches to HTTPS once `/etc/picarx-web/cert.pem` and
+      `key.pem` exist. Options: own CA with mkcert (install the CA once on every phone/laptop), or a real Let's Encrypt
+      certificate for a domain with a DNS API (no device setup). Needed for the browser microphone and to avoid warnings.
