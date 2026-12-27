@@ -226,6 +226,7 @@ def main():
     Vilib.display(local=False, web=True)
     modes.init(px, Vilib)
     active_extra = None                        # which tools/modes.py mode is running
+    was_auto = False                           # line or obstacle mode was on in the last pass
     threading.Thread(target=camera_watchdog, daemon=True).start()
     speak = None
     last_cmd = None
@@ -319,6 +320,12 @@ def main():
             modes.step(distance, grayscale_data)
             time.sleep(0.01)                   # leave CPU for the camera and face/colour detection
             continue
+        auto_now = line_track_switch == True or avoid_obstacles_switch == True
+        if was_auto and not auto_now:                  # left line/obstacle mode: stop driving by itself
+            px.stop()
+            px.set_dir_servo_angle(0)
+            speed = 0
+        was_auto = auto_now
         if line_track_switch == True:
             speed = LINE_TRACK_SPEED
             line_track(distance, grayscale_data)

@@ -142,8 +142,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
     <div class="drive">
       <div id="pad" aria-label="Fahr-Joystick"><div id="knob"></div></div>
       <div class="side">
-        <label for="max" title="Wie stark die Motoren höchstens drehen, in Prozent ihrer Kraft">Höchsttempo <b id="maxv">40 %</b></label>
-        <input id="max" type="range" min="10" max="80" value="40" aria-describedby="maxends">
+        <label for="max" title="Wie stark die Motoren höchstens drehen, in Prozent ihrer Kraft">Höchsttempo <b id="maxv">10 %</b></label>
+        <input id="max" type="range" min="10" max="80" value="10" autocomplete="off" aria-describedby="maxends">
         <div class="ends" id="maxends"><span>langsam</span><span>schnell</span></div>
         <label>Fahrt <b id="now">steht</b></label>
       </div>
@@ -212,7 +212,10 @@ setInterval(() => {
   if (holding) post("/api/drive", {steer, speed});
   $("now").textContent = holding && speed ? `${speed > 0 ? "vorwärts" : "rückwärts"} ${Math.abs(speed)} %` : "steht";
 }, 100);
-$("max").oninput = () => $("maxv").textContent = $("max").value + " %"; $("max").oninput();
+// top speed: every page load starts at the slowest setting (the browser may try to restore the old value)
+$("max").value = 10;
+$("max").oninput = () => $("maxv").textContent = $("max").value + " %";
+$("maxv").textContent = $("max").value + " %";
 
 function stop() { holding = false; keys.clear(); setKnob(0, 0); post("/api/stop"); }
 $("stop").onclick = stop;
