@@ -79,15 +79,18 @@ def _battery_watch():
     from robot_hat import utils
     warned = None
     while True:
-        reads = []
-        for _ in range(9):
+        reads, raw, err = [], [], None
+        for _ in range(15):
             try:
                 v = utils.get_battery_voltage()
+                raw.append(round(v, 2))
                 if 5.0 < v < 9.0:
                     reads.append(v)
-            except Exception:
-                pass
-            time.sleep(0.1)
+            except Exception as e:
+                err = e
+            time.sleep(0.05)
+        if len(reads) < 3:
+            print("battery: no clear reading", raw[:8], repr(err), flush=True)
         if len(reads) >= 3:
             v = sorted(reads)[len(reads) // 2]
             pct = round(max(0, min(100, (v - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY) * 100)))
