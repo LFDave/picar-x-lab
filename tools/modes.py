@@ -58,7 +58,8 @@ def _speaker():
             print(f"say failed: {e}")
         finally:
             if _speech.empty():
-                time.sleep(0.3)              # let the room go quiet before listening again
+                time.sleep(1.0)              # let the room (and the speaker echo) go quiet
+                _clear_heard()
                 speaking.clear()
 
 
@@ -266,12 +267,14 @@ GERMAN = {"red": ("rotes", "roten", "Rotes"), "orange": ("oranges", "orangen", "
           "yellow": ("gelbes", "gelben", "Gelbes"), "green": ("grünes", "grünen", "Grünes"),
           "blue": ("blaues", "blauen", "Blaues"), "purple": ("lila", "lila", "Lila"),
           "magenta": ("pinkes", "pinken", "Pinkes")}
-HUES = [("red", 0, 8), ("orange", 9, 18), ("yellow", 19, 40), ("green", 41, 85), ("blue", 86, 125),
-        ("purple", 126, 155), ("magenta", 156, 168), ("red", 169, 180)]
+# (spoken colour, vilib detection range, hue from, hue to); pinkish red is still called red
+HUES = [("red", "red", 0, 8), ("orange", "orange", 9, 18), ("yellow", "yellow", 19, 40), ("green", "green", 41, 85),
+        ("blue", "blue", 86, 125), ("purple", "purple", 126, 150), ("magenta", "magenta", 151, 157),
+        ("red", "magenta", 158, 168), ("red", "red", 169, 180)]
 
 
 def _center_color():
-    """Colour name of the middle of the camera picture, or None if it isn't colourful."""
+    """(colour name, vilib detection range) of the middle of the camera picture, or None."""
     import cv2
     import numpy as np
     img = Vilib.img
@@ -284,7 +287,7 @@ def _center_color():
     if len(hsv) < patch.shape[0] * patch.shape[1] * 0.4:    # the object must fill most of the centre
         return None
     hue = int(np.median(hsv[:, 0]))
-    return next(name for name, lo, hi in HUES if lo <= hue <= hi)
+    return next((name, detect) for name, detect, lo, hi in HUES if lo <= hue <= hi)
 
 
 def confirm():
@@ -295,17 +298,18 @@ def confirm():
 def _object(distance, grayscale):
     now = time.time()
     if _state["phase"] == "identify":
-        color = _center_color()
+        seen = _center_color()
+        color = seen[0] if seen else None
         word = heard()
         if word == "ja" and _state["color"]:
-            Vilib.color_detect(_state["color"])
+            Vilib.color_detect(_state["detect"])
             _state["phase"] = "step_back"
             say("Alles klar. Geh ein paar Schritte zurück.")
             _set_status("geh ein paar Schritte zurück")
             listening.clear()
             return
         if color and now > _state["next_ask"]:
-            _state["color"] = color
+            _state["color"], _state["detect"] = seen
             _set_status(f"ich sehe etwas {GERMAN[color][2]}. Richtig? Sag ja")
             say(f"Ich sehe gerade ein {GERMAN[color][0]} Objekt. Richtig?")
             _state["next_ask"] = now + 12            # give plenty of time to answer
