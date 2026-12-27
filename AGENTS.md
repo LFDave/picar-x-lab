@@ -16,7 +16,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [SETUP.md](SETUP.md) | Flash, install, calibrate, health check, troubleshooting, EzBlock later | parent |
 | [docs/how-it-works.md](docs/how-it-works.md) | Architecture diagram (car, Pi, SD card, laptop, Wi-Fi), remote control vs. programming, AI options | parent, kid, agents |
 | [BACKLOG.md](BACKLOG.md) | Planned improvements to the setup | parent, agents |
-| [prd/](prd/README.md) | One PRD per epic: goal, scope, requirements with status and evidence, acceptance criteria | agents, parent |
+| [prd/](prd/README.md) | One PRD per epic: goal, scope, requirements, acceptance criteria, design notes | agents, parent |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Components, control flow, state, dependencies, key decisions | agents |
 | [docs/findings.md](docs/findings.md) | Verified facts: pin map, install quirks, zeroing risk, EzBlock Pi 5 status, sources | parent, agents |
 | [tools/install_on_pi.sh](tools/install_on_pi.sh) | One-shot install of robot-hat, vilib, picar-x, I2C, sound | run once on the Pi |
@@ -50,7 +50,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 ## Rules for changes
 
 - **Update the PRD in the same commit.** Every change to behaviour, scope or requirements updates its file in
-  [prd/](prd/README.md) (status `planned`, `implemented` or `verified` with evidence); new epics get a PRD first.
+  [prd/](prd/README.md). No status or test evidence in the PRDs (public repo); unbuilt ideas go to BACKLOG.md.
   Changes to components, data flow or dependencies also update [ARCHITECTURE.md](ARCHITECTURE.md).
   Agent-facing behaviour (MCP tools, HTTP API) also updates [tools/web/llms.txt](tools/web/llms.txt).
 

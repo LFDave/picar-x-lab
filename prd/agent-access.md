@@ -1,7 +1,5 @@
 # Agent access: MCP and agent guide
 
-Status: done · Updated: 2026-12-28
-
 ## Goal
 
 An AI agent (Claude Code, Claude Desktop or any MCP client) can use the car the way a person uses the website:
@@ -16,16 +14,16 @@ only reachable on the home Wi-Fi), WebMCP in the page (unstable browser API), st
 
 ## Requirements
 
-| ID | Requirement | Status | Evidence |
-|---|---|---|---|
-| AG-1 | `POST http://<car>:8080/mcp` speaks MCP Streamable HTTP (protocol 2025-06-18, also 2025-03-26 and 2024-11-05) with JSON responses: `initialize`, `ping`, `tools/list`, `tools/call`; notifications get 202 | verified | 2026-12-28: curl test of each method |
-| AG-2 | Tools: `car_status`, `camera_snapshot` (JPEG), `drive`, `stop`, `set_mode`, `move_head`, `say`, `set_mute`, `confirm`, `own_ai` | verified | 2026-12-28: status, snapshot (43 KB JPEG), say-while-muted tested; drive not run (needs the owner present) |
-| AG-3 | `drive` is limited to speed 40 and 3 s per call, switches to manual mode, stops at the end, and reports when the car's safety stopped it early | implemented | Code; not run on the car yet |
-| AG-4 | `say` fails while muted and tells the agent to ask the user first | verified | 2026-12-28 |
-| AG-5 | Requests with an `Origin` header from another site are refused (403), against DNS rebinding from web pages | verified | 2026-12-28 |
-| AG-6 | `/llms.txt` describes the car, the MCP setup, the HTTP API and the safety rules; the page links it (`<link rel="alternate">` and "Für KI-Agenten") | verified | 2026-12-28: served as text/plain |
-| AG-7 | Server instructions tell agents to drive gently (speed 10–30, short calls, look first) and not to unmute without asking | implemented | `INSTRUCTIONS` in `mcp_server.py` |
-| AG-8 | A failing tool never takes the car program down; errors come back as `isError` results | implemented | Code |
+| ID | Requirement |
+|---|---|
+| AG-1 | `POST http://<car>:8080/mcp` speaks MCP Streamable HTTP (protocol 2025-06-18, also 2025-03-26 and 2024-11-05) with JSON responses: `initialize`, `ping`, `tools/list`, `tools/call`; notifications get 202 |
+| AG-2 | Tools: `car_status`, `camera_snapshot` (JPEG), `drive`, `stop`, `set_mode`, `move_head`, `say`, `set_mute`, `confirm`, `own_ai` |
+| AG-3 | `drive` is limited to speed 40 and 3 s per call, switches to manual mode, stops at the end, and reports when the car's safety stopped it early |
+| AG-4 | `say` fails while muted and tells the agent to ask the user first |
+| AG-5 | Requests with an `Origin` header from another site are refused (403), against DNS rebinding from web pages |
+| AG-6 | `/llms.txt` describes the car, the MCP setup, the HTTP API and the safety rules; the page links it (`<link rel="alternate">` and "Für KI-Agenten") |
+| AG-7 | Server instructions tell agents to drive gently (speed 10–30, short calls, look first) and not to unmute without asking |
+| AG-8 | A failing tool never takes the car program down; errors come back as `isError` results |
 
 ## Acceptance criteria
 
