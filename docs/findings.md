@@ -69,6 +69,15 @@ They write `/opt/picar-x/picar-x.conf`, which is created on the first `Picarx()`
   (Blank, GalaxyRVR, Pico 4WD Car v2, Zeus Car, PiDog, Dual Stick, Single Stick, ...). With it, `12.app_control.py`
   connected and drove the car; camera stream at `http://<car>:9000/mjpg`.
 
+- `12.app_control.py` sets steering, motors and the camera head on every loop and holds the camera, so no mission can run
+  alongside it. Solution: run it as the `picarx-app` systemd service and let `tools/run.sh` stop it for a mission and
+  start it again on exit (tested: service active and ports 8765/9000 back after the run).
+- As a systemd service, `Picarx()` crashes at `fileDB(config, 777, os.getlogin())` with `OSError: [Errno -2]`, even when
+  wrapped in `script` for a pseudo-terminal. `tools/app_control_service.py` replaces `os.getlogin` with the car's user.
+- `tools/app_control.py` (GPL-2.0, from 12.app_control.py): obstacle mode at speed 15 that stops under 25 cm, says
+  "obstacle found, stopping" (`picarx.tts.Espeak`) and resumes over 35 cm; line mode with mission 7's steering,
+  obstacle wait under 15 cm and edge stop. Both tested in the app on 2026-12-27 and worked.
+
 ## Install notes (Raspberry Pi OS Trixie, 64-bit)
 
 - The user created in Imager **needs a password for sudo** on Trixie. We added `/etc/sudoers.d/010_picaradm-nopasswd`

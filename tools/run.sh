@@ -7,6 +7,7 @@
 #   tools/run.sh path/to/file.py
 #
 # Ctrl+C stops the program and the motors. Needs the "picarx" SSH shortcut (see SETUP.md).
+# If the phone-app service runs, it is paused for the mission and started again afterwards.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,5 +23,14 @@ fi
 
 echo ">>> $file -> car"
 scp -q "$file" picarx:/tmp/mission.py
+
+# The phone-app service uses the motors and the camera too: pause it, and start it again afterwards
+# (also after Ctrl+C or an error).
+if ssh picarx 'systemctl is-active --quiet picarx-app'; then
+  echo ">>> pausing phone app control"
+  ssh picarx 'sudo systemctl stop picarx-app'
+  trap 'echo ">>> resuming phone app control"; ssh picarx "sudo systemctl start picarx-app"' EXIT
+fi
+
 # -t gives a real terminal, so Ctrl+C reaches the program and its "finally: px.stop()" runs.
 ssh -t picarx 'sudo python3 -u /tmp/mission.py 2>&1 | grep --line-buffered -v -E "^(vilib|picamera)"'

@@ -19,6 +19,8 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 | [docs/findings.md](docs/findings.md) | Verified facts: pin map, install quirks, zeroing risk, EzBlock Pi 5 status, sources | parent, agents |
 | [tools/install_on_pi.sh](tools/install_on_pi.sh) | One-shot install of robot-hat, vilib, picar-x, I2C, sound | run once on the Pi |
 | [tools/run.sh](tools/run.sh) | Run a mission on the car from the laptop without committing (`tools/run.sh 7`) | parent, kid |
+| [tools/app_control.py](tools/app_control.py) | Phone-app remote control (GPL-2.0, based on SunFounder's 12.app_control.py): slow obstacle mode with speech, smooth line mode with stops | runs as service |
+| [tools/picarx-app.service](tools/picarx-app.service), [tools/app_control_service.py](tools/app_control_service.py), [tools/install_app_service.sh](tools/install_app_service.sh) | Boot service for the app control (launcher works around `os.getlogin()` failing in services) | parent |
 | [tools/health_check.py](tools/health_check.py) | Interactive test of every servo, motor and sensor, with summary | parent |
 | [missions/01_hello_car.py](missions/01_hello_car.py) | Drive forward and stop; change numbers | kid, lesson 1 |
 | [missions/02_wiggle.py](missions/02_wiggle.py) | Steering and camera pan/tilt | kid, lesson 2 |
@@ -35,6 +37,7 @@ used by a **child learning to program**, with a parent as admin. The code runs *
 - There is no simulator and no tests that run without the car. Check syntax off-device with
   `python3 -m py_compile missions/*.py tools/*.py`.
 - Test new motion code with the wheels off the ground first.
+- The `picarx-app` service owns the motors and camera while it runs: use `tools/run.sh` (pauses it) or `sudo systemctl stop picarx-app` before running anything else.
 - After `Picarx()` wait about 1 s before reading sensors: it resets the HAT, and reads in the first ~0.5 s return junk.
 
 ## Rules for changes

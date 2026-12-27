@@ -120,13 +120,18 @@ cd ~/picar-x/example && sudo python3 3.keyboard_control.py
 ## 7. Drive it with the phone (SunFounder Controller app)
 
 1. Install **SunFounder Controller** (Google Play / App Store). Phone and car on the same Wi-Fi.
-2. On the car (or from the laptop): `ssh -t picarx 'cd ~/picar-x/example && sudo python3 12.app_control.py'`
-   and leave it running. Camera stream: `http://picarx.local:9000/mjpg`.
+2. Install the app control as a boot service, once: `ssh picarx 'cd picar-x-lab && bash tools/install_app_service.sh'`.
+   From then on it starts by itself when the car is switched on (`tools/app_control.py`, our version of SunFounder's
+   `12.app_control.py`). Camera stream: `http://picarx.local:9000/mjpg`.
+   Stop / start / check by hand: `ssh picarx 'sudo systemctl stop|start|status picarx-app'`.
 3. In the app: create a controller and pick the **PiCar-X** preset. On Android the preset list **scrolls sideways**:
    PiCar-X is off to the right, past Blank, GalaxyRVR, Pico 4WD, Zeus Car, PiDog, Dual Stick and Single Stick.
 4. Connect, choose the car (or enter its IP), tap **Run**. Left stick drives, right stick moves the camera head;
    switches turn on obstacle avoidance, line following, colour/face/object recognition.
-5. Stop with Ctrl+C. Only one program can use the motors: stop the app control before running a mission.
+   - **Obstacle avoidance:** drives straight at speed 15, stops under 25 cm and says "obstacle found, stopping",
+     drives on when the way is clear (over 35 cm). Stops at table edges.
+   - **Line following:** smooth steering like mission 7, waits while an obstacle is under 15 cm, stops at table edges.
+5. Only one program can use the motors. `tools/run.sh` pauses the app service for a mission and starts it again afterwards.
 
 Put the car on the floor before driving with the app, not on a table.
 

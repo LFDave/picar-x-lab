@@ -1,0 +1,19 @@
+# Runs the phone-app remote control (tools/app_control.py, based on SunFounder's 12.app_control.py) at boot.
+# Installed by tools/install_app_service.sh. tools/run.sh stops it during a mission and starts it again afterwards.
+[Unit]
+Description=PiCar-X phone app control (SunFounder Controller)
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PICARX_USER=picaradm
+# the launcher works around os.getlogin(), which fails in a service, then runs tools/app_control.py
+ExecStart=/usr/bin/python3 -u /home/picaradm/picar-x-lab/tools/app_control_service.py
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGINT
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target
