@@ -196,13 +196,19 @@ def camera_watchdog():
     """Restart the service if the camera picture freezes (vilib never recovers from a camera timeout)."""
     import hashlib
     time.sleep(15)                             # give the camera time to start
-    last, same_since = None, time.time()
+    last, same_since, waiting = None, time.time(), False
     while True:
         img = Vilib.img
         digest = hashlib.md5(img.tobytes()[::997]).hexdigest() if hasattr(img, "tobytes") else None
         if digest != last:
             last, same_since = digest, time.time()
         elif time.time() - same_since > 5:
+            if modes.camera_can_wait():          # don't cut off a song: restart once it's over
+                if not waiting:
+                    print("camera picture frozen: restarting after the song", flush=True)
+                waiting = True
+                time.sleep(1)
+                continue
             print("camera picture frozen for 5 s: restarting (systemd starts the service again)", flush=True)
             px.stop()
             os._exit(1)

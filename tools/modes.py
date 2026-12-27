@@ -427,6 +427,12 @@ def _sing():
             _set_status("fertig gesungen")
 
 
+def camera_can_wait():
+    """True while a song is playing: singing doesn't need the camera, so a camera restart can wait."""
+    t = _state.get("thread") if _mode == "sing" else None
+    return bool(t and t.is_alive())
+
+
 def init(picarx, vilib):
     """Start the speaker and listener threads. Call once from app_control.py."""
     global px, Vilib
