@@ -319,32 +319,39 @@ def _object(distance, grayscale):
         return
     p = Vilib.detect_obj_parameter
     if _state["phase"] == "step_back":
-        # wait (standing still) until the object is at a normal distance, then start following
+        # wait (standing still) until the object is a bit away, then start following
         px.stop()
-        if p.get("color_n", 0) > 0 and p["color_w"] < 160 and not (0 < distance < 30):
-            _state["phase"] = "follow"
-            _state["seen"] = now
+        if p.get("color_n", 0) > 0 and p["color_w"] < 220 and not (0 < distance < 20):
+            _state.update(phase="follow", seen=now, pan=0.0, tilt=0.0)
             say("Los gehts. Ich folge dir.")
         return
-    # follow: forward when far, back away slowly only when it comes close during following
+    # follow: the head keeps the object in the middle of the picture, the wheels steer where the head looks
     if p.get("color_n", 0) > 0:
         _state["seen"] = now
         _clear("lost")
-        x, w = p["color_x"], p["color_w"]
+        x, y, w = p["color_x"], p["color_y"], p["color_w"]
+        _state["pan"] = max(-80, min(80, _state["pan"] + (x - 320) * 0.04))
+        _state["tilt"] = max(-30, min(30, _state["tilt"] - (y - 240) * 0.04))
+        px.set_cam_pan_angle(_state["pan"])
+        px.set_cam_tilt_angle(_state["tilt"])
+        px.set_dir_servo_angle(max(-30, min(30, _state["pan"] * 0.6)))
         _set_status(f"folge dem {GERMAN[_state['color']][1]} Objekt ({w} px)")
-        px.set_dir_servo_angle(max(-30, min(30, (x - 320) / 320 * 30)))
-        if 0 < distance < 15 or w > 260:
+        if 0 < distance < 15 or w > 280:
             px.set_dir_servo_angle(0)
-            px.backward(REVERSE_SPEED)       # object approaches: back away slowly
-        elif w < 120:
-            safe_forward(18, distance, grayscale, obstacle_cm=15)   # far: follow
-        # 120..260 px: close enough, wait
+            px.backward(REVERSE_SPEED)       # object comes close: back away slowly
+        elif w < 170:
+            safe_forward(18, distance, grayscale, obstacle_cm=15)   # a bit away: follow
         else:
-            px.stop()
+            px.stop()                        # right distance: wait
     elif now - _state.get("seen", now) > 1.5:
+        # lost: stop and slowly look left and right until the object shows up again
         px.stop()
         _set_status("Objekt verloren, suche")
-        _once("lost", "Ich sehe das Objekt nicht mehr")
+        _once("lost", "Ich sehe das Objekt nicht mehr. Ich suche.")
+        _state["pan"] = 70 * math.sin((now - _state["seen"]) * 0.7)
+        _state["tilt"] = 0.0
+        px.set_cam_pan_angle(_state["pan"])
+        px.set_cam_tilt_angle(0)
 
 
 # --- singing: robot song (melody + robot voice), then a song from SONG_DIR if there is one
