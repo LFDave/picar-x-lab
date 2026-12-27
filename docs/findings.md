@@ -15,7 +15,34 @@ Each item says where it comes from, so it can be checked again later.
 | `get_distance()` returns cm; negative values (-1, -2) mean no valid reading | robot-hat Ultrasonic |
 | Software branches: robot-hat `2.5.x`, picar-x `2.1.x`, vilib default branch | SunFounder "Install All the Modules" page |
 
+## First test of this car (2026-12-27)
+
+Raspberry Pi 5 Model B Rev 1.1, 8 GB, Raspberry Pi OS Trixie 64-bit, robot-hat 2.5.8, vilib 0.4.0, picar-x 2.1.0.
+
+| Part | Result |
+|---|---|
+| Robot HAT on I2C | answers at **0x14** (`sudo i2cdetect -y 1`). SunFounder's I2C appendix mentions 0x48, which is a different device. |
+| Steering, camera pan, camera tilt | all straight at 0°, calibration offsets **0 / 0 / 0**, so the servos were zeroed correctly during assembly |
+| Rear motors | both forward and both backward, direction calibration `[1, 1]` |
+| Ultrasonic | follows a hand from 42 cm down to 4 cm, 0 read errors in 30 samples |
+| Grayscale | reads steady values (~[386, 432, 517] on a box); **not calibrated yet** (needs black tape) |
+| Speaker | `picarx.tts.Espeak` speaks; sound card `snd_rpi_hifiberry_dac` |
+| **Camera** | **not detected** (`rpicam-hello --list-cameras`: "No cameras available!"). Pi 5 needs the 22-pin camera cable; check cable and latches. |
+
+Calibration was done over SSH without the interactive tool, with `Picarx().dir_servo_calibrate(v)`,
+`cam_pan_servo_calibrate(v)`, `cam_tilt_servo_calibrate(v)` and `motor_direction_calibrate(motor, ±1)`.
+They write `/opt/picar-x/picar-x.conf`, which is created on the first `Picarx()` call.
+
 ## Install notes (Raspberry Pi OS Trixie, 64-bit)
+
+- The user created in Imager **needs a password for sudo** on Trixie. We added `/etc/sudoers.d/010_picaradm-nopasswd`
+  (key-only SSH, see below), because the install, calibration and every car program run with `sudo`.
+- SSH hardening on the car: `/etc/ssh/sshd_config.d/10-keys-only.conf` with `PasswordAuthentication no`,
+  `KbdInteractiveAuthentication no`, `PermitRootLogin no`. Laptop side: `~/.ssh/picarx` key and a `Host picarx` entry.
+- `i2cdetect` is in `/usr/sbin`, so as a normal user run `sudo i2cdetect -y 1`.
+- `i2samp.sh` needs a terminal (`/dev/tty`); run over plain SSH it skips its last interactive step. Sound worked anyway after a reboot.
+- `import vilib` fails with "No camera number 0 found" when no camera is connected; `import picarx` doesn't need vilib.
+- `robot_hat.utils.enable_speaker()` works but is deprecated in favour of `device.enable_speaker()`.
 
 - SunFounder's page shows `sudo pip3 install . --break`. On Trixie the full flag is
   `--break-system-packages` (system Python is "externally managed"). `tools/install_on_pi.sh` uses the full flag.

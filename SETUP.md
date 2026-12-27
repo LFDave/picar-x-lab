@@ -53,7 +53,7 @@ sudo reboot
 
 This follows SunFounder's "Install All the Modules" page: robot-hat (branch 2.5.x), vilib, picar-x (branch 2.1.x),
 I2C enabled, and `i2samp.sh` for the speaker (answer `y` to its questions).
-Check the hat is seen: `i2cdetect -y 1`. You should see addresses in the table.
+Check the hat is seen: `sudo i2cdetect -y 1`. You should see `14` in the table (the Robot HAT).
 
 ## 4. About servo zeroing (read this before moving any servo)
 
