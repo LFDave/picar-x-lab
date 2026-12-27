@@ -18,6 +18,7 @@ from picarx import utils
 from picarx.music import Music
 from vilib import Vilib
 import os
+import threading
 import time
 from time import sleep
 
@@ -190,6 +191,23 @@ def line_track(distance, grayscale):
     px.set_dir_servo_angle(line_angle)
     px.forward(LINE_TRACK_SPEED * (1 - 0.5 * abs(line_position)))
 
+def camera_watchdog():
+    """Restart the service if the camera picture freezes (vilib never recovers from a camera timeout)."""
+    import hashlib
+    time.sleep(15)                             # give the camera time to start
+    last, same_since = None, time.time()
+    while True:
+        img = Vilib.img
+        digest = hashlib.md5(img.tobytes()[::997]).hexdigest() if hasattr(img, "tobytes") else None
+        if digest != last:
+            last, same_since = digest, time.time()
+        elif time.time() - same_since > 5:
+            print("camera picture frozen for 5 s: restarting (systemd starts the service again)", flush=True)
+            px.stop()
+            os._exit(1)
+        time.sleep(1)
+
+
 def main():
     global speed
 
@@ -201,6 +219,7 @@ def main():
     Vilib.display(local=False, web=True)
     modes.init(px, Vilib)
     active_extra = None                        # which tools/modes.py mode is running
+    threading.Thread(target=camera_watchdog, daemon=True).start()
     speak = None
     last_cmd = None
     prev_j = None

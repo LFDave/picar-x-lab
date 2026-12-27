@@ -264,10 +264,10 @@ def _center_color():
     if img is None or not hasattr(img, "shape"):
         return None
     h, w = img.shape[:2]
-    patch = img[h // 3: 2 * h // 3, w // 3: 2 * w // 3]
+    patch = img[2 * h // 5: 3 * h // 5, 2 * w // 5: 3 * w // 5]   # small area in the very centre
     hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV).reshape(-1, 3)
-    hsv = hsv[(hsv[:, 1] > 90) & (hsv[:, 2] > 60)]          # only clearly coloured pixels
-    if len(hsv) < patch.shape[0] * patch.shape[1] * 0.25:
+    hsv = hsv[(hsv[:, 1] > 110) & (hsv[:, 2] > 90)]         # only bright, clearly coloured pixels
+    if len(hsv) < patch.shape[0] * patch.shape[1] * 0.4:    # the object must fill most of the centre
         return None
     hue = int(np.median(hsv[:, 0]))
     return next(name for name, lo, hi in HUES if lo <= hue <= hi)
